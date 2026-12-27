@@ -149,7 +149,7 @@ function saveSkills(){try{localStorage.setItem(RAYA_SKILLS_KEY,JSON.stringify(cu
 function saveProjects(){try{localStorage.setItem(RAYA_PROJECTS_KEY,JSON.stringify(rayaProjects))}catch(e){alert('ذخیرهٔ پروژه انجام نشد.')}}
 function safeText(v){return String(v||'').replace(/[<>]/g,'').trim()}
 
-const save=()=>localStorage.setItem(KEY,JSON.stringify(db));
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(firstError){try{db.history=(db.history||[]).slice(-25);localStorage.setItem(KEY,JSON.stringify(db));return true}catch(secondError){window.__rayaStorageSaveFailed=true;const s=document.getElementById('status');if(s)s.textContent='⚠ ذخیره‌سازی مرورگر ناموفق است؛ پیام‌ها فعلاً فقط در همین نشست می‌مانند.';return false}}}
 const digitMap={'۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
 const norm=s=>String(s||'').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/ۀ/g,'ه').replace(/ؤ/g,'و').replace(/أ|إ/g,'ا').replace(/[۰-۹٠-٩]/g,d=>digitMap[d]).replace(/[\u200c\u200f\ufeff]/g,' ').replace(/[؟?!.,،؛:()\[\]«»"'`]/g,' ').replace(/\s+/g,' ').trim();
 const faNum=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
@@ -497,11 +497,12 @@ async function loadLocalModel(ui){
  let lastBytes=0,lastAt=Date.now(),speed=0;const seen=new Map();
  try{
   if(!window.isSecureContext||!('caches'in window))throw new Error('این صفحه در مبدأ امن HTTPS اجرا نشده یا Cache Storage در دسترس نیست. برای جلوگیری از دانلودهای تکراری، ابتدا نسخهٔ وب HTTPS را باز کن؛ فعلاً دانلود را شروع نمی‌کنم.');
+  const cacheBefore=await inspectModelCache();
   const persistResult=await persistStorage();
+  if(!cacheBefore.modelEntries.length){let estimate=null;try{estimate=await navigator.storage?.estimate?.()}catch(_){}const free=estimate&&Number.isFinite(estimate.quota)&&Number.isFinite(estimate.usage)?Math.max(0,estimate.quota-estimate.usage):null;if(free!==null&&free<850*1024*1024)throw new Error('فضای آزاد گزارش‌شدهٔ مرورگر کمتر از حدود ۸۵۰ مگابایت است. برای جلوگیری از مصرف دوبارهٔ اینترنت و شکست دانلود، فعلاً دانلود را شروع نکردم.');}
   const mod=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
   if(mod.env){mod.env.useBrowserCache=true;mod.env.useWasmCache=true;}
-  const cacheBefore=await inspectModelCache();
-  status.textContent=(cacheBefore.modelEntries.length?'فایل‌های مدل قبلی در کش پیدا شدند؛ تلاش برای استفادهٔ مجدد… ':'کش قبلی مدل پیدا نشد؛ دانلود اولیه لازم است. ')+persistResult;
+  status.textContent=(cacheBefore.modelEntries.length?'فایل‌هایی از مدل قبلی در کش پیدا شدند؛ تلاش برای بارگذاری مجدد… ':'کش مدل پیدا نشد؛ دریافت اولیه لازم است. ')+persistResult+(persistResult.includes('تأیید نکرد')||persistResult.includes('پشتیبانی نمی‌شود')?' هشدار: ماندگاری پس از بستن Safari تضمین نیست.':'');
   // iOS uses WASM by default to reduce WebGPU-related tab crashes; other supported devices may use WebGPU.
   let device=(/iPhone|iPad|iPod/i.test(navigator.userAgent)?'wasm':(navigator.gpu?'webgpu':'wasm'));
   const progress_callback=(x)=>{
@@ -526,8 +527,11 @@ async function loadLocalModel(ui){
   const smoke=await generateWithLocalModel('به فارسی فقط یک جمله بگو: سلام، آماده‌ام.');
   if(!smoke||smoke.length<2)throw new Error('مدل بارگذاری شد اما آزمون تولید پاسخ ناموفق بود.');
   localModelError='';
-  try{const audit=await inspectModelCache();localStorage.setItem(MODEL_READY_KEY,JSON.stringify({model:LOCAL_MODEL_ID,lastSuccessfulInferenceAt:Date.now(),device,cacheEntries:audit.modelEntries.length,cacheBytes:audit.bytes,persisted:await navigator.storage?.persisted?.()}));}catch(_){status.textContent='مدل این بار پاسخ آزمایشی داد، اما گزارش وضعیت ذخیره نشد.';}
-  status.textContent='✓ مدل بارگذاری و آزمون شد؛ آمادهٔ استفاده است. اجرای فعلی: '+device;
+  const audit=await inspectModelCache();
+  const cacheVerified=audit.modelEntries.length>0&&audit.bytes>50*1024*1024;
+  if(cacheVerified){try{localStorage.setItem(MODEL_READY_KEY,JSON.stringify({model:LOCAL_MODEL_ID,lastSuccessfulInferenceAt:Date.now(),device,cacheEntries:audit.modelEntries.length,cacheBytes:audit.bytes,persisted:await navigator.storage?.persisted?.(),cacheVerified:true}));}catch(_){}}
+  else{try{localStorage.removeItem(MODEL_READY_KEY)}catch(_){}}
+  status.textContent=cacheVerified?'✓ مدل پاسخ آزمایشی داد و فایل‌های مدل در کش مرورگر تأیید شدند ('+(audit.bytes/1048576).toFixed(1)+' MB). ماندگاری مطلق در iPhone/Safari تضمین نیست. اجرای فعلی: '+device:'مدل در این نشست پاسخ آزمایشی داد، اما فایل‌های کافی از مدل در کش قابل‌تأیید نیستند؛ ذخیره‌شدن دائمی را موفق اعلام نمی‌کنم.';
   fill.style.width='100%';metrics.textContent='وضعیت: مدل با موفقیت پاسخ آزمایشی تولید کرد. سرعت و زمان دانلود مربوط به فایل‌های دریافت‌شده است؛ ممکن است چند فایل جداگانه وجود داشته باشد.';
   load.textContent='مدل آماده است';load.disabled=true;test.disabled=false;
   $('status').textContent='● مغز هوشمند آماده';
@@ -537,13 +541,13 @@ async function loadLocalModel(ui){
 }
 $('modelBtn').onclick=()=>{
  const list=panel('وضعیت مغز هوشمند و دانلود مدل');
- const note=document.createElement('div');note.className='metric';note.textContent='مدل: Qwen2.5-0.5B-Instruct · مدل متنی حدود ۵۰۰ تا ۸۰۰ مگابایت یا بیشتر دادهٔ لازم دارد. نوار پیشرفت فایل جاری را نشان می‌دهد؛ سرعت و زمان باقی‌مانده تخمینی‌اند. دانلود ۱۰۰٪ به‌تنهایی به معنی آماده بودن نیست؛ پس از دریافت، برنامه یک پاسخ آزمایشی می‌گیرد و فقط بعد از موفقیت وضعیت «آماده» ثبت می‌شود. برای جلوگیری از دانلود تکراری، مدل فقط روی HTTPS/localhost و در صورت وجود Cache Storage بارگذاری می‌شود. فایل مستقیم file:// دانلود مدل را آغاز نمی‌کند. کش مرورگر ممکن است پاک شود؛ ماندگاری مطلق تضمین‌پذیر نیست.';list.append(note);
+ const note=document.createElement('div');note.className='metric';note.textContent='مدل: Qwen2.5-0.5B-Instruct · پیش از دریافت اولیه، فضای آزاد گزارش‌شدهٔ مرورگر بررسی می‌شود. نوار پیشرفت، فایل جاری را نشان می‌دهد و نه لزوماً کل مدل. پس از آزمون پاسخ‌گویی، وجود فایل‌های مدل در کش نیز بررسی می‌شود؛ اگر قابل‌تأیید نباشند، ذخیره‌شدن دائمی موفق اعلام نمی‌شود. Safari ممکن است داده‌های سایت را پاک کند و ماندگاری مطلق تضمین‌پذیر نیست.';list.append(note);
  const storageInfo=document.createElement('div');storageInfo.className='metric';storageInfo.textContent='در حال بررسی Cache Storage…';list.append(storageInfo);(async()=>{try{const persisted=await navigator.storage?.persisted?.();const estimate=await navigator.storage?.estimate?.();const audit=await inspectModelCache();storageInfo.textContent='HTTPS امن: '+(window.isSecureContext?'بله':'خیر؛ دانلود مدل مسدود می‌شود')+' · ذخیره‌سازی پایدار: '+(persisted?'تأیید شده':'تأیید نشده')+' · ورودی‌های کش مدل پیدا‌شده: '+audit.modelEntries.length+' · حجم قابل‌اندازه‌گیری: '+(audit.bytes/1048576).toFixed(1)+' MB'+(estimate?' · کل فضای مبدأ: '+(estimate.usage/1048576).toFixed(1)+' / '+(estimate.quota/1048576).toFixed(0)+' MB':'')+(audit.error?' · خطای بررسی: '+audit.error:'');}catch(_){storageInfo.textContent='وضعیت ذخیره‌سازی این مرورگر قابل بررسی نیست.'}})();
  const saved=(()=>{try{return JSON.parse(localStorage.getItem(MODEL_READY_KEY)||'null')}catch(_){return null}})();
- const status=document.createElement('div');status.className='entry';status.textContent=localGenerator?'✓ مدل در حافظهٔ فعلی آماده است.':saved?'قبلاً آزمون موفق داشته؛ باید دوباره از کش بارگذاری و آزمایش شود. نشانگر به‌تنهایی اثبات وجود فایل نیست.':'مدل هنوز در این برنامه تأیید و آماده نشده است.';list.append(status);
+ const status=document.createElement('div');status.className='entry';status.textContent=localGenerator?'✓ مدل در حافظهٔ فعلی آماده است.':saved?.cacheVerified?'قبلاً آزمون موفق داشته و کش آن ثبت شده؛ اکنون باید دوباره بررسی و بارگذاری شود. نشانگر قبلی به‌تنهایی اثبات وجود فایل نیست.':'مدل هنوز در این نشست تأیید نشده است.';list.append(status);
  const track=document.createElement('div');track.className='progressTrack';const fill=document.createElement('div');fill.className='progressFill';track.append(fill);list.append(track);
  const metrics=document.createElement('div');metrics.className='metric';metrics.textContent='سرعت دریافت، حجم و زمان باقی‌مانده پس از شروع نمایش داده می‌شود.';list.append(metrics);
- const load=document.createElement('button');load.className='primary';load.textContent=localGenerator?'مدل آماده است':saved?'بازیابی از کش؛ بدون دانلود عمدی':'بررسی کش و دانلود در صورت نیاز';load.disabled=!!localGenerator;list.append(load);
+ const load=document.createElement('button');load.className='primary';load.textContent=localGenerator?'مدل آماده است':saved?.cacheVerified?'بررسی کش و بارگذاری مجدد':'بررسی کش و دانلود در صورت نیاز';load.disabled=!!localGenerator;list.append(load);
  const test=document.createElement('button');test.textContent='آزمون فارسی مدل';test.disabled=!localGenerator;list.append(test);
  const ui={status,load,test,fill,metrics};load.onclick=()=>loadLocalModel(ui);
  test.onclick=async()=>{test.disabled=true;test.textContent='در حال آزمون…';try{const a=await generateWithLocalModel('سلام. به فارسی توضیح بده چرا آسمان روز آبی دیده می‌شود.');add('آزمون واقعی مدل محلی:\n'+(a||'مدل پاسخ متنی تولید نکرد.'),'bot')}catch(e){add('آزمون مدل خطا داد: '+String(e?.message||e),'bot')}finally{test.disabled=false;test.textContent='آزمون فارسی مدل'}};
