@@ -395,7 +395,7 @@ body{font-size:calc(14px * var(--raya-font-scale))}
 (()=>{'use strict';
 // نسخهٔ وب: ثبت Service Worker فقط روی HTTPS/localhost؛ فایل‌های مدل در Cache API خود Transformers.js می‌مانند.
 if('serviceWorker' in navigator && window.isSecureContext){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
-const $=id=>document.getElementById(id),KEY='offline_ai_brain_v3';\n
+const $=id=>document.getElementById(id),KEY='offline_ai_brain_v3';
 let rayaBuddyTimer=null;
 function setRayaBuddy(state,label,returnToIdle=false){
  const el=$('rayaBuddy'),txt=$('rayaBuddyLabel');if(!el||!txt)return;
@@ -630,7 +630,8 @@ async function crossrefSearch(query,signal){
  const r=await fetch(u,{signal,headers:{'Accept':'application/json'}});if(!r.ok)throw new Error('Crossref HTTP '+r.status);const d=await r.json();
  return (d.message?.items||[]).map(x=>({title:x.title?.[0]||'بدون عنوان',snippet:String(x.abstract||'چکیده در دسترس نیست.').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,1000),url:x.DOI?'https://doi.org/'+x.DOI:x.URL,source:'Crossref · فرادادهٔ مقاله',year:x['published-print']?.['date-parts']?.[0]?.[0]||x['published-online']?.['date-parts']?.[0]?.[0],author:x.author?.[0]?[x.author[0].given,x.author[0].family].filter(Boolean).join(' '):''})).filter(x=>x.title&&x.url);
 }
-async function onlineKnowledgeSearch(query){\n setRayaBuddy('searching','در حال جست‌وجو در منابع…');
+async function onlineKnowledgeSearch(query){
+ setRayaBuddy('searching','در حال جست‌وجو در منابع…');
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),14000);
  try{
   const jobs=await Promise.allSettled([...WIKI_SOURCES.map(src=>wikiSearchOne(src,query,controller.signal)),openAlexSearch(query,controller.signal),crossrefSearch(query,controller.signal)]);
@@ -693,7 +694,8 @@ function sourceAssessment(hits,query){
  const agreement=rows.length>1?Math.round(rows.reduce((sum,r)=>sum+r.relevance,0)/rows.length*100):Math.round((rows[0]?.relevance||0)*100);
  return {rows,agreement,possibleConflict:distinctYears.length>2,distinctYears};
 }
-async function generateWithLocalModel(question,hits=[]){\n const task=rayaTaskForQuestion(question,false);setRayaBuddy(task[0],task[1]);
+async function generateWithLocalModel(question,hits=[]){
+ const task=rayaTaskForQuestion(question,false);setRayaBuddy(task[0],task[1]);
  if(!localGenerator)return null;
  const evidence=hits.slice(0,4).map((h,i)=>`[منبع ${i+1}] ${h.title}\nنشانی: ${h.url}\nمتن: ${String(h.snippet||'').slice(0,1100)}`).join('\n\n');
  const selectedSkill=customSkills.find(x=>x.id===activeSkillId&&x.enabled!==false);
