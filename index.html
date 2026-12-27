@@ -942,7 +942,8 @@ function applyAppearance(a){
  const font=Math.max(.9,Math.min(1.2,Number(a.font)||1));
  const glass=Math.max(.35,Math.min(1,Number(a.glass)||.82));
  document.documentElement.style.setProperty('--raya-font-scale',font);
- document.documentElement.style.setProperty('--raya-glass-strength',glass);\n document.documentElement.style.setProperty('--raya-blur',(28*glass).toFixed(1)+'px');
+ document.documentElement.style.setProperty('--raya-glass-strength',glass );
+ document.documentElement.style.setProperty('--raya-blur',(28*glass).toFixed(1)+'px');
  document.documentElement.dataset.density=a.density==='compact'?'compact':'comfortable';
  document.documentElement.dataset.contrast=a.contrast==='high'?'high':'normal';
  document.documentElement.dataset.motion=a.motion==='off'?'off':'on';
