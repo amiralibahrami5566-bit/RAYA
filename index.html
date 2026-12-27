@@ -527,12 +527,13 @@ function createRayaModelCache(){
   async match(input){
    const url=typeof input==='string'?input:input?.url||String(input);
    if(!rayaModelUrl(url))return undefined;
-   const meta=await rayaMetaGet(url);if(!meta||!meta.total||!meta.chunkSize)return undefined;
-   const chunks=await rayaChunksFor(url),count=Math.ceil(meta.total/meta.chunkSize);
-   const complete=chunks.length===count&&chunks.every((x,i)=>x.start===i*meta.chunkSize);
-   if(!complete)return undefined;
-   if(!meta.complete){meta.complete=true;meta.updatedAt=Date.now();await rayaMetaPut(meta)}
-   return rayaResponseFromChunks(url,meta);
+   const meta=await rayaMetaGet(url);
+   if(meta&&meta.total&&meta.chunkSize){
+    const chunks=await rayaChunksFor(url),count=Math.ceil(meta.total/meta.chunkSize);
+    const complete=chunks.length===count&&chunks.every((x,i)=>x.start===i*meta.chunkSize);
+    if(complete){if(!meta.complete){meta.complete=true;meta.updatedAt=Date.now();await rayaMetaPut(meta)}return rayaResponseFromChunks(url,meta)}
+   }
+   try{return await caches.match(url)}catch(_){return undefined}
   },
   async put(input,response){
    const url=typeof input==='string'?input:input?.url||String(input);
@@ -556,7 +557,7 @@ function installRayaResumableFetch(){
  const nativeFetch=rayaDlFetchOriginal;
  async function retryFetch(makeRequest){
   let last;
-  for(let i=0;i<3;i++){try{const r=await makeRequest();if(r.status===429||r.status>=500){last=new Error('سرور دانلود موقتاً پاسخ نداد ('+r.status+').');if(i<2){await new Promise(r=>setTimeout(r,700*(i+1)));continue}}return r}catch(e){last=e;if(e?.name==='AbortError'||i===2)throw e;await new Promise(r=>setTimeout(r,700*(i+1)))}}
+  for(let i=0;i<3;i++){try{const r=await makeRequest();if(r.status===429||r.status>=500){last=new Error('سرور دانلود موقتاً پاسخ نداد ('+r.status+').');if(i<2){await new Promise(r=>setTimeout(r,700*(i+1)));continue}throw last}return r}catch(e){last=e;if(e?.name==='AbortError'||i===2)throw e;await new Promise(r=>setTimeout(r,700*(i+1)))}}
   throw last||new Error('دریافت فایل ناموفق بود.');
  }
  window.fetch=async function(input,init={}){
@@ -566,6 +567,7 @@ function installRayaResumableFetch(){
   const url=new URL(rawUrl,location.href).href;
   try{await openRayaDlDB()}catch(e){rayaDlMode='ذخیرهٔ مرحله‌ای در این مرورگر در دسترس نیست';return nativeFetch(input,init)}
   const baseHeaders=new Headers(init.headers||(input instanceof Request?input.headers:undefined));
+  if(baseHeaders.has('Range'))return nativeFetch(input,init);
   const probeHeaders=new Headers(baseHeaders);probeHeaders.set('Range','bytes=0-0');
   const probe=await retryFetch(()=>nativeFetch(input,{...init,headers:probeHeaders}));
   if(probe.status===200){rayaDlMode='سرور Range را پشتیبانی نکرد؛ فقط فایل کامل ذخیره می‌شود';return probe}
@@ -629,6 +631,10 @@ async function inspectModelCache(){
    report.modelEntries.push({url:meta.url,size:meta.total,receivedBytes,complete,cache:'IndexedDB'});
    report.bytes+=receivedBytes;if(complete){report.completeBytes+=meta.total;if(meta.complete!==true){meta.complete=true;await rayaMetaPut(meta)}}else report.partialBytes+=receivedBytes;
   }
+  if('caches'in window){
+   const names=await caches.keys();report.cacheNames.push(...names);
+   for(const name of names){const c=await caches.open(name),reqs=await c.keys();for(const req of reqs){const url=req.url||'';if(!rayaModelUrl(url)||report.modelEntries.some(x=>x.url===url))continue;const res=await c.match(req);let size=Number(res?.headers?.get('content-length'))||0;if(!size&&res){try{size=(await res.clone().blob()).size}catch(_){}}if(size){report.modelEntries.push({url,size,receivedBytes:size,complete:true,cache:name});report.bytes+=size;report.completeBytes+=size;}}}
+  }
  }catch(e){report.error=String(e?.message||e)}return report;
 }
 async function persistStorage(){let result='درخواست ذخیره‌سازی دائمی پشتیبانی نمی‌شود.';try{if(navigator.storage?.persist){const ok=await navigator.storage.persist();result=ok?'مرورگر ذخیره‌سازی پایدار را پذیرفت.':'مرورگر ذخیره‌سازی پایدار را تأیید نکرد.'}}catch(e){result='بررسی ذخیره‌سازی ناموفق بود: '+e.message}return result}
@@ -642,7 +648,7 @@ async function loadLocalModel(ui){
   if(!window.isSecureContext||!('caches'in window))throw new Error('این صفحه در مبدأ امن HTTPS اجرا نشده یا Cache Storage در دسترس نیست. برای جلوگیری از دانلودهای تکراری، ابتدا نسخهٔ وب HTTPS را باز کن؛ فعلاً دانلود را شروع نمی‌کنم.');
   const cacheBefore=await inspectModelCache();
   const persistResult=await persistStorage();
-  if(!cacheBefore.modelEntries.length){let estimate=null;try{estimate=await navigator.storage?.estimate?.()}catch(_){}const free=estimate&&Number.isFinite(estimate.quota)&&Number.isFinite(estimate.usage)?Math.max(0,estimate.quota-estimate.usage):null;if(free!==null&&free<900*1024*1024)throw new Error('فضای آزاد گزارش‌شدهٔ مرورگر کمتر از حدود ۹۰۰ مگابایت است. برای جلوگیری از مصرف دوبارهٔ اینترنت و شکست دانلود، فعلاً دانلود را شروع نکردم.');}
+  const fullMainCached=cacheBefore.modelEntries.some(x=>x.complete&&/model_q4(?:\.onnx)?/i.test(x.url));if(!fullMainCached){let estimate=null;try{estimate=await navigator.storage?.estimate?.()}catch(_){}const free=estimate&&Number.isFinite(estimate.quota)&&Number.isFinite(estimate.usage)?Math.max(0,estimate.quota-estimate.usage):null;const mainPartial=cacheBefore.modelEntries.find(x=>/model_q4(?:\.onnx)?/i.test(x.url));const needed=mainPartial?Math.max(0,(mainPartial.size||786*1024*1024)-(mainPartial.receivedBytes||0))+100*1024*1024:900*1024*1024;if(free!==null&&free<needed)throw new Error('فضای آزاد گزارش‌شدهٔ مرورگر برای ادامهٔ امن دانلود کافی نیست. فضای موردنیاز تقریبی: '+(needed/1048576).toFixed(0)+' مگابایت؛ فعلاً دانلود را شروع نکردم.');}
   const mod=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
   if(mod.env){mod.env.useBrowserCache=false;mod.env.useCustomCache=true;mod.env.customCache=createRayaModelCache();mod.env.useWasmCache=true;}
   await openRayaDlDB();
@@ -679,7 +685,7 @@ async function loadLocalModel(ui){
   if(cacheVerified){try{localStorage.setItem(MODEL_READY_KEY,JSON.stringify({model:LOCAL_MODEL_ID,lastSuccessfulInferenceAt:Date.now(),device,cacheEntries:audit.modelEntries.length,cacheBytes:audit.completeBytes,persisted:await navigator.storage?.persisted?.(),cacheVerified:true}));}catch(_){}}
   else{try{localStorage.removeItem(MODEL_READY_KEY)}catch(_){}}
   status.textContent=cacheVerified?'✓ مدل پاسخ آزمایشی داد و فایل‌های مدل در کش مرورگر تأیید شدند ('+(audit.bytes/1048576).toFixed(1)+' MB). ماندگاری مطلق در iPhone/Safari تضمین نیست. اجرای فعلی: '+device:'مدل در این نشست پاسخ آزمایشی داد، اما فایل‌های کافی از مدل در کش قابل‌تأیید نیستند؛ ذخیره‌شدن دائمی را موفق اعلام نمی‌کنم.';
-  fill.style.width='100%';metrics.textContent='وضعیت: مدل با موفقیت پاسخ آزمایشی تولید کرد. سرعت و زمان دانلود مربوط به فایل‌های دریافت‌شده است؛ ممکن است چند فایل جداگانه وجود داشته باشد.';
+  fill.style.width='100%';metrics.textContent='وضعیت: مدل پاسخ آزمایشی تولید کرد. '+rayaDlMode+(rayaDlPersistError?' · هشدار: '+rayaDlPersistError:'')+'.';
   load.textContent='مدل آماده است';load.disabled=true;test.disabled=false;
   $('status').textContent='● مغز هوشمند آماده';
   return true;
@@ -689,7 +695,7 @@ async function loadLocalModel(ui){
 $('modelBtn').onclick=()=>{
  const list=panel('وضعیت مغز هوشمند و دانلود مدل');
  const note=document.createElement('div');note.className='metric';note.textContent='مدل: Qwen2.5-0.5B-Instruct · پیش از دریافت اولیه، فضای آزاد بررسی می‌شود. دانلود مدل به بخش‌های ۴ مگابایتی تقسیم می‌شود و هر بخش پس از دریافت در IndexedDB ذخیره می‌شود؛ اگر Safari و سرور Range را پشتیبانی کنند، پس از بسته‌شدن یا خاموش‌شدن گوشی بخش‌های ذخیره‌شده دوباره دانلود نمی‌شوند. ذخیره‌سازی پایدار در iPhone تضمین مطلق ندارد.';list.append(note);
- const storageInfo=document.createElement('div');storageInfo.className='metric';storageInfo.textContent='در حال بررسی Cache Storage…';list.append(storageInfo);(async()=>{try{const persisted=await navigator.storage?.persisted?.();const estimate=await navigator.storage?.estimate?.();const audit=await inspectModelCache();storageInfo.textContent='HTTPS امن: '+(window.isSecureContext?'بله':'خیر؛ دانلود مدل مسدود می‌شود')+' · ذخیره‌سازی پایدار: '+(persisted?'تأیید شده':'تأیید نشده')+' · فایل‌های کامل: '+audit.modelEntries.filter(x=>x.complete).length+' · بخش‌های ذخیره‌شده: '+(audit.bytes/1048576).toFixed(1)+' MB · بخش‌های ناقص: '+(audit.partialBytes/1048576).toFixed(1)+' MB'+(estimate?' · کل فضای مبدأ: '+(estimate.usage/1048576).toFixed(1)+' / '+(estimate.quota/1048576).toFixed(0)+' MB':'')+(audit.error?' · خطای بررسی: '+audit.error:'');}catch(_){storageInfo.textContent='وضعیت ذخیره‌سازی این مرورگر قابل بررسی نیست.'}})();
+ const storageInfo=document.createElement('div');storageInfo.className='metric';storageInfo.textContent='در حال بررسی Cache Storage…';list.append(storageInfo);(async()=>{try{const persisted=await navigator.storage?.persisted?.();const estimate=await navigator.storage?.estimate?.();const audit=await inspectModelCache();storageInfo.textContent='HTTPS امن: '+(window.isSecureContext?'بله':'خیر؛ دانلود مدل مسدود می‌شود')+' · ذخیره‌سازی پایدار: '+(persisted?'تأیید شده':'تأیید نشده')+' · فایل‌های کامل: '+audit.modelEntries.filter(x=>x.complete).length+' · بخش‌های ذخیره‌شده: '+(audit.bytes/1048576).toFixed(1)+' MB · بخش‌های ناقص: '+(audit.partialBytes/1048576).toFixed(1)+' MB'+(estimate?' · کل فضای مبدأ: '+(estimate.usage/1048576).toFixed(1)+' / '+(estimate.quota/1048576).toFixed(0)+' MB':'')+' · روش دانلود: '+rayaDlMode+(audit.error?' · خطای بررسی: '+audit.error:'');}catch(_){storageInfo.textContent='وضعیت ذخیره‌سازی این مرورگر قابل بررسی نیست.'}})();
  const saved=(()=>{try{return JSON.parse(localStorage.getItem(MODEL_READY_KEY)||'null')}catch(_){return null}})();
  const status=document.createElement('div');status.className='entry';status.textContent=localGenerator?'✓ مدل در حافظهٔ فعلی آماده است.':saved?.cacheVerified?'قبلاً آزمون موفق داشته و کش آن ثبت شده؛ اکنون باید دوباره بررسی و بارگذاری شود. نشانگر قبلی به‌تنهایی اثبات وجود فایل نیست.':'مدل هنوز در این نشست تأیید نشده است.';list.append(status);
  const track=document.createElement('div');track.className='progressTrack';const fill=document.createElement('div');fill.className='progressFill';track.append(fill);list.append(track);
