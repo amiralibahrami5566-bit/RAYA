@@ -647,7 +647,7 @@ async function inspectModelCache(){
 async function persistStorage(){let result='درخواست ذخیره‌سازی دائمی پشتیبانی نمی‌شود.';try{if(navigator.storage?.persist){const ok=await navigator.storage.persist();result=ok?'مرورگر ذخیره‌سازی پایدار را پذیرفت.':'مرورگر ذخیره‌سازی پایدار را تأیید نکرد.'}}catch(e){result='بررسی ذخیره‌سازی ناموفق بود: '+e.message}return result}
 async function loadLocalModel(ui){
  if(localModelLoading)return false;
- localModelLoading=true;localModelError='';
+ localModelLoading=true;localModelError='';rayaDlPersistError='';rayaDlMode='در حال بررسی حافظه و امکان ادامهٔ دانلود';
  const status=ui.status,load=ui.load,test=ui.test,fill=ui.fill,metrics=ui.metrics;
  load.disabled=true;load.textContent='در حال آماده‌سازی…';status.textContent='در حال بررسی حافظهٔ ذخیره‌شده و آماده‌سازی مدل…';$('status').textContent='◌ آماده‌سازی مغز';
  let lastBytes=0,lastAt=Date.now(),speed=0;const seen=new Map();
