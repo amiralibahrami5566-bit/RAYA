@@ -652,6 +652,7 @@ async function loadLocalModel(ui){
  try{
   if(!window.isSecureContext||!('caches'in window))throw new Error('این صفحه در مبدأ امن HTTPS اجرا نشده یا Cache Storage در دسترس نیست. برای جلوگیری از دانلودهای تکراری، ابتدا نسخهٔ وب HTTPS را باز کن؛ فعلاً دانلود را شروع نمی‌کنم.');
   const cacheBefore=await inspectModelCache();
+  if(cacheBefore.partialBytes>0)load.textContent='ادامهٔ دانلود ذخیره‌شده';
   const persistResult=await persistStorage();
   const fullMainCached=cacheBefore.modelEntries.some(x=>x.complete&&/model_q4(?:\.onnx)?/i.test(x.url));if(!fullMainCached){let estimate=null;try{estimate=await navigator.storage?.estimate?.()}catch(_){}const free=estimate&&Number.isFinite(estimate.quota)&&Number.isFinite(estimate.usage)?Math.max(0,estimate.quota-estimate.usage):null;const mainPartial=cacheBefore.modelEntries.find(x=>/model_q4(?:\.onnx)?/i.test(x.url));const needed=mainPartial?Math.max(0,(mainPartial.size||786*1024*1024)-(mainPartial.receivedBytes||0))+100*1024*1024:900*1024*1024;if(free!==null&&free<needed)throw new Error('فضای آزاد گزارش‌شدهٔ مرورگر برای ادامهٔ امن دانلود کافی نیست. فضای موردنیاز تقریبی: '+(needed/1048576).toFixed(0)+' مگابایت؛ فعلاً دانلود را شروع نکردم.');}
   const mod=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
@@ -662,7 +663,6 @@ async function loadLocalModel(ui){
   let device=(/iPhone|iPad|iPod/i.test(navigator.userAgent)?'wasm':(navigator.gpu?'webgpu':'wasm'));
   const progress_callback=(x)=>{
    if(!x)return;
-   if(x.status==='progress_total'){const overall=Math.max(0,Math.min(100,Number(x.progress)||0));fill.style.width=overall+'%';metrics.textContent='پیشرفت کل دریافت مدل: '+Math.round(overall)+'٪';status.textContent='در حال دریافت و آماده‌سازی همهٔ فایل‌های مدل…';return}
    if(x.status!=='progress')return;
    const file=x.file||'فایل مدل',loaded=Number(x.loaded)||0,total=Number(x.total)||0;
    if(total)seen.set(file,{loaded:Math.min(loaded,total),total});
@@ -696,12 +696,12 @@ async function loadLocalModel(ui){
   load.textContent='مدل آماده است';load.disabled=true;test.disabled=false;
   $('status').textContent='● مغز هوشمند آماده';
   return true;
- }catch(e){localModelError=String(e?.message||e);localGenerator=null;status.textContent='✕ مدل در این نشست آماده نشد: '+localModelError+' · اگر صفحه بسته یا سفید شد، دوباره وارد این بخش شو و «بازیابی/ادامه از حافظه» را بزن.';load.disabled=false;load.textContent='تلاش دوباره / ادامه از حافظه';$('status').textContent='● آماده؛ مدل بارگذاری نشده';return false;}
+ }catch(e){localModelError=String(e?.message||e);localGenerator=null;status.textContent='✕ مدل در این نشست آماده نشد: '+localModelError+' · اگر صفحه بسته شد، دوباره وارد این بخش شو؛ بخش‌های ذخیره‌شده به‌صورت خودکار بررسی و ادامه داده می‌شوند.';load.disabled=false;load.textContent='تلاش دوباره / ادامه از حافظه';$('status').textContent='● آماده؛ مدل بارگذاری نشده';return false;}
  finally{localModelLoading=false;}
 }
 $('modelBtn').onclick=()=>{
  const list=panel('وضعیت مغز هوشمند و دانلود مدل');
- const note=document.createElement('div');note.className='metric';note.textContent='مدل: Qwen2.5-0.5B-Instruct · پیش از دریافت اولیه، فضای آزاد بررسی می‌شود. دانلود مدل به بخش‌های ۴ مگابایتی تقسیم می‌شود و هر بخش پس از دریافت در IndexedDB ذخیره می‌شود؛ اگر Safari و سرور Range را پشتیبانی کنند، پس از بسته‌شدن یا خاموش‌شدن گوشی بخش‌های ذخیره‌شده دوباره دانلود نمی‌شوند. ذخیره‌سازی پایدار در iPhone تضمین مطلق ندارد.';list.append(note);
+ const note=document.createElement('div');note.className='metric';note.textContent='مدل: Qwen2.5-0.5B-Instruct · پیش از دریافت اولیه، فضای آزاد بررسی می‌شود. دانلود مدل به بخش‌های ۴ مگابایتی تقسیم می‌شود و هر بخش پس از دریافت در IndexedDB ذخیره می‌شود؛ اگر Safari و سرور Range را پشتیبانی کنند، پس از بسته‌شدن یا خاموش‌شدن گوشی بخش‌های ذخیره‌شده دوباره دانلود نمی‌شوند. اگر Range پشتیبانی نشود، فایل کامل پس از پایان در کش مرورگر نگهداری می‌شود. ذخیره‌سازی پایدار در iPhone تضمین مطلق ندارد.';list.append(note);
  const storageInfo=document.createElement('div');storageInfo.className='metric';storageInfo.textContent='در حال بررسی Cache Storage…';list.append(storageInfo);(async()=>{try{const persisted=await navigator.storage?.persisted?.();const estimate=await navigator.storage?.estimate?.();const audit=await inspectModelCache();storageInfo.textContent='HTTPS امن: '+(window.isSecureContext?'بله':'خیر؛ دانلود مدل مسدود می‌شود')+' · ذخیره‌سازی پایدار: '+(persisted?'تأیید شده':'تأیید نشده')+' · فایل‌های کامل: '+audit.modelEntries.filter(x=>x.complete).length+' · بخش‌های ذخیره‌شده: '+(audit.bytes/1048576).toFixed(1)+' MB · بخش‌های ناقص: '+(audit.partialBytes/1048576).toFixed(1)+' MB'+(estimate?' · کل فضای مبدأ: '+(estimate.usage/1048576).toFixed(1)+' / '+(estimate.quota/1048576).toFixed(0)+' MB':'')+' · روش دانلود: '+rayaDlMode+(audit.error?' · خطای بررسی: '+audit.error:'');}catch(_){storageInfo.textContent='وضعیت ذخیره‌سازی این مرورگر قابل بررسی نیست.'}})();
  const saved=(()=>{try{return JSON.parse(localStorage.getItem(MODEL_READY_KEY)||'null')}catch(_){return null}})();
  const status=document.createElement('div');status.className='entry';status.textContent=localGenerator?'✓ مدل در حافظهٔ فعلی آماده است.':saved?.cacheVerified?'قبلاً آزمون موفق داشته و کش آن ثبت شده؛ اکنون باید دوباره بررسی و بارگذاری شود. نشانگر قبلی به‌تنهایی اثبات وجود فایل نیست.':'مدل هنوز در این نشست تأیید نشده است.';list.append(status);
