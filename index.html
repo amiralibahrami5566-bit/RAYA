@@ -262,10 +262,42 @@ footer{color:#9aa3b4;padding:14px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
+
+/* RAYA 4.0.1 — accessible theme switch + responsive media safety */
+#themeToggle{white-space:nowrap;min-width:84px;font-weight:750}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0b1220;--glass:#172238;--glass2:#202e47;--line:#34435e;--txt:#edf3ff;--muted:#a9b7cf;--blue:#b5c5ff;--mint:#78e6d2;--accent:#a99cff;--accent2:#78e6d2;--surface:#172238}
+:root[data-theme="dark"] body{color:var(--txt);background:radial-gradient(ellipse at 5% 0%,rgba(105,91,210,.23),transparent 36%),radial-gradient(ellipse at 100% 72%,rgba(23,183,154,.12),transparent 32%),linear-gradient(160deg,#080e19,#111d31 58%,#080f1c);background-attachment:fixed}
+:root[data-theme="dark"] body:before{opacity:.18;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px)}
+:root[data-theme="dark"] .glass,:root[data-theme="dark"] header,:root[data-theme="dark"] .info,:root[data-theme="dark"] .chatbox,:root[data-theme="dark"] .panel{color:var(--txt);background:rgba(20,31,51,.91);border-color:#34435e;box-shadow:0 12px 36px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.045)}
+:root[data-theme="dark"] h1,:root[data-theme="dark"] .info>b,:root[data-theme="dark"] .sectionTitle,:root[data-theme="dark"] .login-card h2{color:#f0f4ff!important}
+:root[data-theme="dark"] header small,:root[data-theme="dark"] .robot-caption,:root[data-theme="dark"] .metric,:root[data-theme="dark"] .sectionHint,:root[data-theme="dark"] .formRow label{color:#aab8d0}
+:root[data-theme="dark"] button,:root[data-theme="dark"] .pick,:root[data-theme="dark"] .entry,:root[data-theme="dark"] .featureCard,:root[data-theme="dark"] .fileChip{color:#e8efff;background:#202e47;border-color:#3a4b68}
+:root[data-theme="dark"] button:hover,:root[data-theme="dark"] .pick:hover{background:#2b3b58;border-color:#6577a0}
+:root[data-theme="dark"] button.primary{color:#081321;background:linear-gradient(130deg,#b9c5ff,#72e6d4);border:0}
+:root[data-theme="dark"] .status{color:#8cebd7;background:#143b3a;border-color:#286b61}
+:root[data-theme="dark"] .user{color:#fff;background:linear-gradient(135deg,#6258c9,#45409b);border:1px solid #a9a0ff44}
+:root[data-theme="dark"] .bot{color:#eaf0ff;background:#202d43;border-color:#3a4962}
+:root[data-theme="dark"] .thinking{color:#dce6ff;background:#253550;border-color:#465a7e}
+:root[data-theme="dark"] .composer{background:linear-gradient(transparent,rgba(8,14,25,.98) 26%)}
+:root[data-theme="dark"] textarea,:root[data-theme="dark"] input,:root[data-theme="dark"] .voice-tools select,:root[data-theme="dark"] .formRow select{color:#eef3ff;background:#111d31;border-color:#3a4962}
+:root[data-theme="dark"] textarea::placeholder,:root[data-theme="dark"] input::placeholder{color:#8f9db5}
+:root[data-theme="dark"] .progressTrack{background:#34425a}
+:root[data-theme="dark"] .login-screen{background:radial-gradient(ellipse at 50% 0%,rgba(116,103,238,.18),transparent 42%),rgba(5,10,19,.97)}
+:root[data-theme="dark"] .login-card{color:#edf3ff;background:#172238;border-color:#34435e;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+:root[data-theme="dark"] .login-card p,:root[data-theme="dark"] .login-card .metric{color:#aab8d0}
+:root[data-theme="dark"] .login-card input{background:#111d31}
+:root[data-theme="dark"] footer{color:#8292ad}
+:root[data-theme="dark"] .pill{color:#c9c1ff;background:#302c55;border-color:#514b83}
+:root[data-theme="dark"] #voiceState{color:#78e6d2}
+.msg img{max-width:min(100%,420px);height:auto;object-fit:contain}
+img,video,canvas,svg{max-width:100%}
+@media(max-width:650px){#themeToggle{min-width:70px;padding:8px 9px;font-size:10px}header{flex-wrap:wrap}.status{margin-right:auto}}
+@media(prefers-reduced-motion:reduce){.msg,.panel.show{animation:none!important}}
+
 </style></head>
 <body><div class="login-screen" id="loginScreen"><section class="glass login-card"><div class="robot-stage"><div class="robot"><div class="robot-antenna"></div><div class="robot-head"><div class="robot-face"><i class="robot-eye"></i><i class="robot-eye"></i></div></div><div class="robot-arm left"></div><div class="robot-arm right"></div><div class="robot-body"><i class="robot-core"></i></div></div></div><h2>به فضای رایا خوش آمدی</h2><p>رایا، دستیار هوشمند محلی توست. برای ساخت پروفایل محلی، یک نام نمایشی انتخاب کن.</p><input id="profileName" maxlength="24" autocomplete="nickname" placeholder="نام نمایشی تو"><button class="primary" id="enterApp">ورود به برنامه</button><div class="metric" style="margin-top:12px">این ورود فقط پروفایل محلی می‌سازد و سامانهٔ حساب کاربری یا رمز عبور امن نیست.</div></section></div>
 <div class="app" id="mainApp" style="visibility:hidden">
-<header class="glass"><div class="brandline"><div class="robot-stage"><div class="robot"><div class="robot-antenna"></div><div class="robot-head"><div class="robot-face"><i class="robot-eye"></i><i class="robot-eye"></i></div></div><div class="robot-arm left"></div><div class="robot-arm right"></div><div class="robot-body"><i class="robot-core"></i></div></div></div><div><h1>رایا</h1><small id="welcomeName">دستیار هوشمند محلی · نسخه ۳٫۹٫۷</small><div class="robot-caption">همراه گفت‌وگوی متنی و صوتی</div></div></div><div class="status" id="status">● آماده · مدل خاموش</div></header>
+<header class="glass"><div class="brandline"><div class="robot-stage"><div class="robot"><div class="robot-antenna"></div><div class="robot-head"><div class="robot-face"><i class="robot-eye"></i><i class="robot-eye"></i></div></div><div class="robot-arm left"></div><div class="robot-arm right"></div><div class="robot-body"><i class="robot-core"></i></div></div></div><div><h1>رایا</h1><small id="welcomeName">دستیار هوشمند محلی · نسخه ۳٫۹٫۷</small><div class="robot-caption">همراه گفت‌وگوی متنی و صوتی</div></div></div><div class="status" id="status">● آماده · مدل خاموش</div><button id="themeToggle" type="button" aria-label="تغییر حالت روشن و تاریک" aria-pressed="false">حالت شب</button></header>
 <main>
 <section class="glass info">
  <b style="color:var(--txt)">موتور فهم زبان · نسخه ۳٫۹٫۴</b><br>
@@ -286,6 +318,11 @@ footer{color:#9aa3b4;padding:14px}
 // نسخهٔ وب: ثبت Service Worker فقط روی HTTPS/localhost؛ فایل‌های مدل در Cache API خود Transformers.js می‌مانند.
 if('serviceWorker' in navigator && window.isSecureContext){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
 const $=id=>document.getElementById(id),KEY='offline_ai_brain_v3';
+ const THEME_KEY='raya_theme_preference_v1';
+ function applyRayaTheme(theme){const dark=theme==='dark';document.documentElement.dataset.theme=dark?'dark':'light';const b=$('themeToggle');if(b){b.textContent=dark?'حالت روز':'حالت شب';b.setAttribute('aria-pressed',String(dark));b.setAttribute('aria-label',dark?'فعال‌کردن حالت روشن':'فعال‌کردن حالت تاریک')}const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=dark?'#0b1220':'#f4f6fb';}
+ let rayaTheme='light';try{rayaTheme=localStorage.getItem(THEME_KEY)==='dark'?'dark':'light'}catch(_){}applyRayaTheme(rayaTheme);
+ $('themeToggle').addEventListener('click',()=>{rayaTheme=rayaTheme==='dark'?'light':'dark';applyRayaTheme(rayaTheme);try{localStorage.setItem(THEME_KEY,rayaTheme)}catch(_){const s=$('status');if(s)s.textContent='حالت نمایش عوض شد؛ ذخیرهٔ انتخاب در مرورگر ممکن نشد.'}});
+
 const PROFILE_KEY='offline_ai_profile_v1';
 function enterProfile(){const name=$('profileName').value.trim().slice(0,24)||'کاربر';try{localStorage.setItem(PROFILE_KEY,name)}catch(_){}$('welcomeName').textContent='سلام '+name+' · دستیار محلی';$('loginScreen').style.display='none';$('mainApp').style.visibility='visible'}
 $('enterApp').addEventListener('click',enterProfile);$('profileName').addEventListener('keydown',e=>{if(e.key==='Enter')enterProfile()});
@@ -854,7 +891,7 @@ async function loadLocalModel(ui){
 }
 $('modelBtn').onclick=()=>{
  const list=panel('وضعیت مغز هوشمند و دانلود مدل');
- const note=document.createElement('div');note.className='metric';note.textContent='مدل: Qwen2.5-0.5B-Instruct · پیش از دریافت اولیه، فضای آزاد بررسی می‌شود. دانلود مدل به بخش‌های ۴ مگابایتی تقسیم می‌شود و هر بخش پس از دریافت در IndexedDB ذخیره می‌شود؛ اگر Safari و سرور Range را پشتیبانی کنند، پس از بسته‌شدن یا خاموش‌شدن گوشی بخش‌های ذخیره‌شده دوباره دانلود نمی‌شوند. اگر Range پشتیبانی نشود، فایل کامل پس از پایان در کش مرورگر نگهداری می‌شود. ذخیره‌سازی پایدار در iPhone تضمین مطلق ندارد.';list.append(note);
+ const note=document.createElement('div');note.className='metric';note.textContent='مدل: Qwen2.5-0.5B-Instruct · پیش از دریافت اولیه، فضای آزاد بررسی می‌شود. دانلود مدل به بخش‌های ۴ مگابایتی تقسیم می‌شود و هر بخش پس از دریافت در IndexedDB ذخیره می‌شود؛ اگر Safari و سرور Range را پشتیبانی کنند، پس از بسته‌شدن یا خاموش‌شدن گوشی بخش‌های ذخیره‌شده دوباره دانلود نمی‌شوند. اگر Range پشتیبانی نشود، فایل کامل پس از پایان در کش مرورگر نگهداری می‌شود. ذخیره‌سازی پایدار در iPhone تضمین مطلق ندارد.';list.append(note);const persistBtn=document.createElement('button');persistBtn.type='button';persistBtn.textContent='درخواست حفظ فضای ذخیره‌سازی';persistBtn.onclick=async()=>{persistBtn.disabled=true;persistBtn.textContent='در حال بررسی…';const result=await persistStorage();persistBtn.disabled=false;persistBtn.textContent='درخواست حفظ فضای ذخیره‌سازی';storageInfo.textContent=result+' اگر مرورگر نپذیرد، دانلود همچنان ممکن است اما ماندگاری کامل تضمین نمی‌شود.'};list.append(persistBtn);
  const storageInfo=document.createElement('div');storageInfo.className='metric';storageInfo.textContent='در حال بررسی Cache Storage…';list.append(storageInfo);(async()=>{try{const persisted=await navigator.storage?.persisted?.();const estimate=await navigator.storage?.estimate?.();const audit=await inspectModelCache();storageInfo.textContent='HTTPS امن: '+(window.isSecureContext?'بله':'خیر؛ دانلود مدل مسدود می‌شود')+' · ذخیره‌سازی پایدار: '+(persisted?'تأیید شده':'تأیید نشده')+' · فایل‌های کامل: '+audit.modelEntries.filter(x=>x.complete).length+' · بخش‌های ذخیره‌شده: '+(audit.bytes/1048576).toFixed(1)+' MB · بخش‌های ناقص: '+(audit.partialBytes/1048576).toFixed(1)+' MB'+(estimate?' · کل فضای مبدأ: '+(estimate.usage/1048576).toFixed(1)+' / '+(estimate.quota/1048576).toFixed(0)+' MB':'')+' · روش دانلود: '+rayaDlMode+(audit.error?' · خطای بررسی: '+audit.error:'');}catch(_){storageInfo.textContent='وضعیت ذخیره‌سازی این مرورگر قابل بررسی نیست.'}})();
  const saved=(()=>{try{return JSON.parse(localStorage.getItem(MODEL_READY_KEY)||'null')}catch(_){return null}})();
  const status=document.createElement('div');status.className='entry';status.textContent=localGenerator?'✓ مدل در حافظهٔ فعلی آماده است.':saved?.cacheVerified?'قبلاً آزمون موفق داشته و کش آن ثبت شده؛ اکنون باید دوباره بررسی و بارگذاری شود. نشانگر قبلی به‌تنهایی اثبات وجود فایل نیست.':'مدل هنوز در این نشست تأیید نشده است.';list.append(status);
