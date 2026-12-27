@@ -656,7 +656,7 @@ async function loadLocalModel(ui){
   const cacheBefore=await inspectModelCache();
   if(cacheBefore.partialBytes>0)load.textContent='ادامهٔ دانلود ذخیره‌شده';
   const persistResult=await persistStorage();
-  const fullMainCached=cacheBefore.modelEntries.some(x=>x.complete&&/model_q4(?:\.onnx)?/i.test(x.url));if(!fullMainCached){let estimate=null;try{estimate=await navigator.storage?.estimate?.()}catch(_){}const free=estimate&&Number.isFinite(estimate.quota)&&Number.isFinite(estimate.usage)?Math.max(0,estimate.quota-estimate.usage):null;const mainPartial=cacheBefore.modelEntries.find(x=>/model_q4(?:\.onnx)?/i.test(x.url));const needed=mainPartial?Math.max(0,(mainPartial.size||786*1024*1024)-(mainPartial.receivedBytes||0))+100*1024*1024:900*1024*1024;if(free!==null&&free<needed)throw new Error('فضای آزاد گزارش‌شدهٔ مرورگر برای ادامهٔ امن دانلود کافی نیست. فضای موردنیاز تقریبی: '+(needed/1048576).toFixed(0)+' مگابایت؛ فعلاً دانلود را شروع نکردم.');}
+  const fullMainCached=cacheBefore.modelEntries.some(x=>x.complete&&/model_q4(?:f16)?(?:\.onnx)?/i.test(x.url));if(!fullMainCached){let estimate=null;try{estimate=await navigator.storage?.estimate?.()}catch(_){}const free=estimate&&Number.isFinite(estimate.quota)&&Number.isFinite(estimate.usage)?Math.max(0,estimate.quota-estimate.usage):null;const mainPartial=cacheBefore.modelEntries.find(x=>/model_q4(?:f16)?(?:\.onnx)?/i.test(x.url));const needed=mainPartial?Math.max(0,(mainPartial.size||786*1024*1024)-(mainPartial.receivedBytes||0))+100*1024*1024:900*1024*1024;if(free!==null&&free<needed)throw new Error('فضای آزاد گزارش‌شدهٔ مرورگر برای ادامهٔ امن دانلود کافی نیست. فضای موردنیاز تقریبی: '+(needed/1048576).toFixed(0)+' مگابایت؛ فعلاً دانلود را شروع نکردم.');}
   const mod=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
   if(mod.env){mod.env.useBrowserCache=false;mod.env.useCustomCache=true;mod.env.customCache=createRayaModelCache();mod.env.useWasmCache=true;}
   try{await openRayaDlDB()}catch(e){if(!fullMainCached)throw new Error('حافظهٔ IndexedDB برای دانلود قابل ادامه در این مرورگر در دسترس نیست؛ برای جلوگیری از دانلودی که قابل‌بازیابی نباشد، دریافت را شروع نکردم.');rayaDlMode='حافظهٔ مرحله‌ای در دسترس نیست؛ از کش قدیمی استفاده می‌شود.'}
@@ -690,7 +690,7 @@ async function loadLocalModel(ui){
   if(!smoke||smoke.length<2)throw new Error('مدل بارگذاری شد اما آزمون تولید پاسخ ناموفق بود.');
   localModelError='';
   const audit=await inspectModelCache();
-  const cacheVerified=audit.modelEntries.some(x=>x.complete&&/model_q4(?:\.onnx)?/i.test(x.url))&&audit.completeBytes>50*1024*1024;
+  const cacheVerified=audit.modelEntries.some(x=>x.complete&&/model_q4(?:f16)?(?:\.onnx)?/i.test(x.url))&&audit.completeBytes>50*1024*1024;
   if(cacheVerified){try{localStorage.setItem(MODEL_READY_KEY,JSON.stringify({model:LOCAL_MODEL_ID,lastSuccessfulInferenceAt:Date.now(),device,cacheEntries:audit.modelEntries.length,cacheBytes:audit.completeBytes,persisted:await navigator.storage?.persisted?.(),cacheVerified:true}));}catch(_){}}
   else{try{localStorage.removeItem(MODEL_READY_KEY)}catch(_){}}
   status.textContent=cacheVerified?'✓ مدل پاسخ آزمایشی داد و فایل‌های مدل در کش مرورگر تأیید شدند ('+(audit.completeBytes/1048576).toFixed(1)+' MB). ماندگاری مطلق در iPhone/Safari تضمین نیست. اجرای فعلی: '+device:'مدل در این نشست پاسخ آزمایشی داد، اما فایل‌های کافی از مدل در کش قابل‌تأیید نیستند؛ ذخیره‌شدن دائمی را موفق اعلام نمی‌کنم.';
