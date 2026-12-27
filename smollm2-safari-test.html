@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<title>RAYA — آزمایش SmolLM2 در Safari</title>
+<style>
+:root{color-scheme:light;font-family:system-ui,-apple-system,sans-serif;background:#f4f6fb;color:#202944}
+*{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#f8f9fd,#edf1fa);min-height:100vh}
+main{max-width:720px;margin:auto}.card{background:#fff;border:1px solid #e3e8f1;border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 8px 28px #26365a0c}
+h1{font-size:20px;margin:4px 0 8px}p{line-height:1.9;color:#65718a;font-size:13px}
+button{border:0;border-radius:13px;padding:12px 15px;background:#6155d9;color:white;font:inherit;font-weight:700}
+button:disabled{opacity:.5}textarea{width:100%;min-height:92px;padding:12px;border:1px solid #dfe4ef;border-radius:13px;font:inherit;direction:auto}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.muted{color:#758097;font-size:12px}
+.track{height:10px;border-radius:20px;background:#edf0f7;overflow:hidden;margin:10px 0}.fill{height:100%;width:0;background:linear-gradient(90deg,#7569ef,#16b99a);transition:width .15s}
+#status{white-space:pre-wrap;line-height:1.8;font-size:13px;color:#37435d;overflow-wrap:anywhere}
+#answer{white-space:pre-wrap;line-height:1.9;overflow-wrap:anywhere;background:#f7f8fc;border-radius:13px;padding:12px;min-height:45px}
+small{color:#7b879e}.warn{background:#fff8e8;border-color:#f1dfb8}
+</style>
+</head>
+<body>
+<main>
+<section class="card">
+<h1>آزمایش جداگانهٔ RAYA روی Safari</h1>
+<p>این صفحه فقط برای آزمایش است و به نسخهٔ اصلی RAYA دست نمی‌زند. مدل SmolLM2-135M-Instruct با فایل GGUF کم‌حجم Q2_K بارگیری می‌شود. حجم اعلام‌شدهٔ فایل حدود ۸۸٫۲ مگابایت است؛ کیفیت Q2_K افت محسوسی دارد و مدل عمدتاً انگلیسی‌محور است.</p>
+<div class="row"><button id="check">بررسی Safari</button><button id="load">بارگیری مدل</button><button id="unload" disabled>آزادسازی حافظه</button></div>
+<div class="track"><div class="fill" id="progress"></div></div>
+<div id="status">هنوز آزمایشی شروع نشده است.</div>
+</section>
+<section class="card">
+<b>آزمون پاسخ‌گویی</b>
+<p>پس از بارگیری مدل، یک پیام کوتاه بنویس و پاسخ را بررسی کن.</p>
+<textarea id="prompt" placeholder="Hello! Explain what you can do in two sentences." dir="auto">Hello! Explain what you can do in two sentences.</textarea>
+<div class="row" style="margin-top:10px"><button id="send" disabled>ارسال آزمایشی</button></div>
+<div id="answer" dir="auto">پاسخ مدل اینجا نمایش داده می‌شود.</div>
+</section>
+<section class="card warn">
+<b>نکتهٔ مهم دربارهٔ نتیجه</b>
+<p>نمایش ۱۰۰٪ دانلود به‌تنهایی به معنی اجرای موفق نیست. باید بارگیری مدل، تولید پاسخ و بازکردن دوبارهٔ صفحه را جداگانه آزمایش کنیم. Safari ممکن است به‌دلیل محدودیت حافظه یا فضای ذخیره‌سازی تب را ببندد. تا وقتی آزمایش روی گوشی انجام نشده، این مدل به نسخهٔ اصلی RAYA اضافه نمی‌شود.</p>
+</section>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id);
+let engine=null, busy=false;
+function status(s){$('status').textContent=s}
+function progress(p){$('progress').style.width=Math.max(0,Math.min(100,p))+'%'}
+$('check').onclick=async()=>{
+ const lines=[
+  'مرورگر: '+navigator.userAgent,
+  'WebAssembly: '+(typeof WebAssembly!=='undefined'?'موجود':'ناموجود'),
+  'WebGPU: '+(navigator.gpu?'در دسترس':'در دسترس نیست؛ مسیر CPU/WASM ممکن است استفاده شود'),
+  'IndexedDB: '+(typeof indexedDB!=='undefined'?'موجود':'ناموجود'),
+  'OPFS: '+(navigator.storage&&navigator.storage.getDirectory?'در دسترس':'در دسترس نیست')
+ ];
+ try{const e=await navigator.storage?.estimate?.();if(e)lines.push('فضای استفاده‌شده: '+(e.usage/1048576).toFixed(1)+' MB','سهمیهٔ تقریبی: '+(e.quota/1048576).toFixed(1)+' MB')}catch(e){lines.push('بررسی سهمیه ناموفق: '+e.message)}
+ status(lines.join('\n'));
+};
+$('load').onclick=async()=>{
+ if(busy||engine)return;busy=true;$('load').disabled=true;progress(0);status('در حال آماده‌سازی موتور WebAssembly…');
+ try{
+  const [{Wllama},WasmFromCDN]=await Promise.all([
+   import('https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/index.js'),
+   import('https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/wasm-from-cdn.js')
+  ]);
+  engine=new Wllama(WasmFromCDN.default);
+  status('موتور آماده شد؛ دریافت فایل مدل شروع می‌شود. صفحه را نبند.');
+  await engine.loadModelFromHF(
+   {repo:'tensorblock/SmolLM2-135M-Instruct-GGUF',file:'SmolLM2-135M-Instruct-Q2_K.gguf'},
+   {progressCallback:({loaded,total})=>{
+     const pct=total>0?Math.round(loaded/total*100):0;
+     progress(pct);status('دریافت مدل: '+pct+'٪\nدریافت‌شده: '+(loaded/1048576).toFixed(1)+' MB'+(total?' از '+(total/1048576).toFixed(1)+' MB':''));
+   }}
+  );
+  progress(100);$('send').disabled=false;$('unload').disabled=false;
+  status('مدل بارگیری و آمادهٔ آزمون شد. اکنون یک پیام کوتاه بفرست.');
+ }catch(e){engine=null;status('بارگیری یا راه‌اندازی ناموفق بود:\n'+(e?.stack||e?.message||String(e))+'\nاگر خطا مربوط به شبکه/CDN بود، نتیجه هنوز دربارهٔ توان پردازشی آیفون چیزی ثابت نمی‌کند.');$('load').disabled=false}
+ finally{busy=false}
+};
+$('send').onclick=async()=>{
+ if(!engine||busy)return;const prompt=$('prompt').value.trim();if(!prompt)return;
+ busy=true;$('send').disabled=true;$('answer').textContent='در حال تولید پاسخ…';
+ try{
+  const result=await engine.createChatCompletion({messages:[{role:'user',content:prompt}],max_tokens:120,temperature:0.6});
+  $('answer').textContent=result.choices?.[0]?.message?.content||JSON.stringify(result);
+  status('تولید پاسخ با موفقیت انجام شد. زمان و کیفیت پاسخ را یادداشت کن.');
+ }catch(e){$('answer').textContent='خطا: '+(e?.message||String(e));status('تولید پاسخ ناموفق بود.')}
+ finally{busy=false;$('send').disabled=false}
+};
+$('unload').onclick=async()=>{
+ if(busy||!engine)return;busy=true;$('unload').disabled=true;$('send').disabled=true;
+ try{await engine.exit();status('موتور بسته شد. دادهٔ ذخیره‌شدهٔ مدل ممکن است در حافظهٔ ماندگار مرورگر باقی بماند.')}
+ catch(e){status('بستن موتور با خطا روبه‌رو شد: '+e.message)}
+ engine=null;$('load').disabled=false;busy=false;
+};
+</script>
+</body>
+</html>
