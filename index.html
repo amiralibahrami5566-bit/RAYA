@@ -1017,6 +1017,7 @@ $('modelBtn').onclick=()=>{
   selectedModel=option;try{localStorage.setItem(SELECTED_MODEL_KEY,option.key)}catch(_){}
   [...choices.children].forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.key===option.key)));
   refreshStatus();
+  if(!(localGenerator&&localModelLoadedKey===selectedModel.key))loadLocalModel(ui);
  }
  MODEL_OPTIONS.forEach(option=>{
   const b=document.createElement('button');b.type='button';b.dataset.key=option.key;b.textContent=option.label+' · '+option.size;b.setAttribute('aria-pressed',String(selectedModel.key===option.key));b.onclick=()=>chooseModel(option);choices.append(b);
