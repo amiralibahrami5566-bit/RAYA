@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020"><meta name="application-version" content="3.9.9"><meta name="description" content="RAYA local AI assistant"><link rel="manifest" href="./manifest.webmanifest"><title>RAYA — Local AI 3.9.9</title>
+<style>
+:root{color-scheme:dark;--bg:#080d19;--glass:rgba(27,39,62,.58);--glass2:rgba(44,59,88,.58);--line:rgba(208,225,255,.16);--txt:#f2f6ff;--muted:#a9b8d0;--blue:#9cafff;--mint:#7ce6d2}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 85% -5%,#334b79 0,transparent 35%),radial-gradient(ellipse at 0% 60%,#173b4b 0,transparent 32%),linear-gradient(145deg,#080d19,#101a2d 60%,#0a1322);background-attachment:fixed}
+.app{max-width:900px;margin:auto;min-height:100vh;padding:14px;display:flex;flex-direction:column}
+.glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(24px) saturate(155%);-webkit-backdrop-filter:blur(24px) saturate(155%);box-shadow:0 12px 40px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.07);border-radius:23px}
+header{display:flex;align-items:center;gap:12px;padding:12px 14px;position:sticky;top:8px;z-index:5}
+.logo{width:44px;height:44px;border-radius:16px;background:linear-gradient(145deg,#b9c8ff,#65e1d0);display:grid;place-items:center;color:#0a1422;font-weight:950;font-size:19px;box-shadow:0 6px 24px #7f9cff45}
+h1{font-size:17px;margin:0}small,.muted{color:var(--muted)}.status{margin-right:auto;font-size:11px;color:#b8f4e4;border:1px solid #6be2c044;border-radius:99px;padding:7px 10px;background:#60d7be12}
+main{flex:1;display:flex;flex-direction:column;gap:12px;padding:14px 0}
+.info{padding:13px 15px;font-size:12px;line-height:1.9;color:var(--muted)}
+.tools{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+button,.pick{font:inherit;border:1px solid var(--line);border-radius:14px;padding:9px 12px;background:rgba(255,255,255,.07);color:var(--txt);font-size:12px;cursor:pointer;transition:transform .18s,background .18s}
+button:active,.pick:active{transform:scale(.97)}button.primary{background:linear-gradient(135deg,#aebeff,#76e4d1);color:#081321;border:0;font-weight:850}
+.chatbox{padding:14px;min-height:48vh;display:flex;flex-direction:column;gap:11px}
+.chat{display:flex;flex-direction:column;gap:10px}
+.msg{max-width:90%;padding:11px 14px;border-radius:18px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;animation:pop .22s ease-out}
+.user{align-self:flex-start;background:linear-gradient(145deg,rgba(74,101,158,.78),rgba(48,67,111,.68));border:1px solid #a9c2ff30;border-bottom-right-radius:6px}
+.bot{align-self:flex-end;background:rgba(255,255,255,.085);border:1px solid var(--line);border-bottom-left-radius:6px}
+.msg img{max-width:220px;max-height:180px;display:block;border-radius:12px;margin-bottom:8px}
+@keyframes pop{from{opacity:0;transform:translateY(7px) scale(.99)}to{opacity:1;transform:none}}
+.thinking{align-self:flex-end;display:flex;align-items:center;gap:9px;padding:10px 13px;border:1px solid #9db2ff30;background:rgba(117,143,206,.12);border-radius:15px;color:#dbe5ff;font-size:12px;animation:pulse 1.4s infinite}
+.orbit{width:17px;height:17px;border-radius:50%;border:2px solid #849dff35;border-top-color:#a9bcff;border-right-color:#7be4d0;animation:spin .75s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{background:rgba(117,143,206,.22)}}
+.composer{position:sticky;bottom:0;padding:10px 0 calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;background:linear-gradient(transparent,rgba(7,12,23,.88) 22%)}
+textarea,input{font:inherit;color:var(--txt);background:rgba(20,31,50,.78);border:1px solid var(--line);border-radius:17px;padding:12px;min-width:0;outline:none}
+textarea{flex:1;min-height:50px;max-height:140px;resize:vertical;backdrop-filter:blur(18px)}
+textarea:focus,input:focus{border-color:#9eb4ff88;box-shadow:0 0 0 3px #8da7ff14}
+#send{min-width:74px}
+.panel{padding:13px;display:none}.panel.show{display:block}.progressTrack{height:10px;background:#ffffff18;border-radius:20px;overflow:hidden;margin:8px 0}.progressFill{height:100%;width:0;background:linear-gradient(90deg,#9cafff,#7ce6d2);transition:width .2s}.metric{font-size:12px;line-height:1.9;color:var(--muted)}.fileChip{padding:8px 10px;border:1px solid var(--line);border-radius:12px;margin:8px 0;font-size:12px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.list{display:grid;gap:7px;margin-top:9px}.entry{display:flex;justify-content:space-between;gap:8px;align-items:center;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:9px;font-size:12px}.entry button{padding:5px 8px}
+footer{text-align:center;color:#8495b1;font-size:10px;padding:8px}
+@media(max-width:560px){.app{padding:9px}.msg{max-width:97%}header{top:5px}.chatbox{min-height:45vh}}
+
+/* 3.9.9 visual refresh: iOS-inspired glass, animated 3D CSS robot */
+:root{--bg:#070b16;--glass:rgba(22,31,53,.54);--glass2:rgba(39,53,82,.62);--line:rgba(220,232,255,.19);--txt:#f5f7ff;--muted:#aebbd2;--blue:#a9baff;--mint:#78ead7}
+body{background:radial-gradient(ellipse at 12% 8%,rgba(83,116,194,.35),transparent 34%),radial-gradient(ellipse at 90% 80%,rgba(42,191,173,.16),transparent 32%),linear-gradient(145deg,#060914,#111b31 54%,#08111e);background-attachment:fixed}
+.app{max-width:980px;padding:clamp(10px,2.5vw,22px)}
+.glass{background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035)),var(--glass);border:1px solid rgba(231,239,255,.2);backdrop-filter:blur(30px) saturate(170%);-webkit-backdrop-filter:blur(30px) saturate(170%);box-shadow:0 18px 55px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.12)}
+header{padding:14px 17px;border-radius:26px;overflow:hidden}
+.logo{background:linear-gradient(145deg,#d9e3ff,#6be4d2);box-shadow:0 0 34px rgba(119,173,255,.3)}
+h1{letter-spacing:.2px}
+.info{padding:17px 18px;border-radius:24px}
+.tools{gap:8px}.tools button{background:rgba(255,255,255,.075);border-color:rgba(220,232,255,.15);border-radius:16px;padding:10px 13px}
+button{border-radius:16px;transition:transform .2s ease,background .2s ease,box-shadow .2s ease}
+button:hover{background:rgba(255,255,255,.13);box-shadow:0 7px 22px rgba(0,0,0,.15)}
+button.primary{background:linear-gradient(125deg,#c1ccff,#72e6d4);box-shadow:0 8px 26px rgba(120,174,255,.22)}
+.chatbox{border-radius:27px;padding:17px;min-height:44vh;background:rgba(10,17,31,.42)}
+.msg{box-shadow:0 8px 24px rgba(0,0,0,.1)}.bot{background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.045))}
+.composer{gap:9px;padding-top:12px}.composer textarea{border-radius:20px;background:rgba(19,29,49,.78)}
+.panel{border-radius:23px}
+.robot-stage{width:62px;height:62px;perspective:420px;display:grid;place-items:center;flex:none}
+.robot{width:46px;height:48px;position:relative;transform-style:preserve-3d;animation:robotFloat 3.2s ease-in-out infinite}
+.robot-head{position:absolute;left:5px;top:3px;width:36px;height:29px;border-radius:12px 12px 10px 10px;background:linear-gradient(145deg,#f1f5ff,#8ca8d8 55%,#536b9c);border:1px solid #e2edff;box-shadow:inset -5px -5px 9px #34476e, inset 3px 3px 7px #fff,0 8px 16px #0005;transform:translateZ(8px)}
+.robot-face{position:absolute;inset:7px 5px 6px;border-radius:7px;background:linear-gradient(145deg,#14233e,#091426);display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:inset 0 0 10px #6fe5e055}
+.robot-eye{width:5px;height:7px;border-radius:50%;background:#79f4e4;box-shadow:0 0 9px #79f4e4;animation:eyeBlink 4.5s infinite}
+.robot-antenna{position:absolute;width:3px;height:9px;background:#a9c7ff;left:21px;top:-6px;border-radius:4px;box-shadow:0 0 9px #9fbaff}
+.robot-antenna:after{content:'';position:absolute;top:-4px;left:-2px;width:7px;height:7px;border-radius:50%;background:#7cf1df;box-shadow:0 0 12px #7cf1df}
+.robot-body{position:absolute;left:10px;top:33px;width:27px;height:17px;border-radius:8px 8px 6px 6px;background:linear-gradient(145deg,#dce7ff,#6c83b2 65%,#35486e);border:1px solid #d5e3ff;box-shadow:inset -4px -3px 6px #34466b, inset 2px 2px 5px #fff;transform:translateZ(2px)}
+.robot-core{position:absolute;left:9px;top:5px;width:7px;height:7px;border-radius:50%;background:#7af0df;box-shadow:0 0 10px #7af0df}
+.robot-arm{position:absolute;top:35px;width:6px;height:14px;border-radius:5px;background:linear-gradient(#cbdcff,#6178a6);transform-origin:top}.robot-arm.left{left:4px;transform:rotate(12deg)}.robot-arm.right{right:2px;transform:rotate(-12deg)}
+@keyframes robotFloat{0%,100%{transform:translateY(0) rotateY(-8deg) rotateX(2deg)}50%{transform:translateY(-5px) rotateY(9deg) rotateX(-2deg)}}
+@keyframes eyeBlink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.12)}}
+.brandline{display:flex;align-items:center;gap:12px}.robot-caption{font-size:11px;color:var(--muted);margin-top:3px}
+.login-screen{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 20%,rgba(101,132,205,.27),transparent 45%),rgba(4,8,17,.94);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.login-card{width:min(440px,100%);padding:26px 22px;border-radius:30px;text-align:center;animation:loginIn .55s cubic-bezier(.2,.8,.2,1)}
+.login-card .robot-stage{width:116px;height:116px;margin:0 auto 12px;transform:scale(1.7)}
+.login-card h2{margin:8px 0 5px;font-size:23px}.login-card p{color:var(--muted);font-size:13px;line-height:1.9;margin:6px 0 18px}
+.login-card input{width:100%;margin:7px 0 12px;border-radius:17px;text-align:right}
+.login-card button{width:100%;padding:13px;font-size:14px}
+@keyframes loginIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+.voice-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px}.voice-tools select{background:rgba(20,31,50,.78);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:8px;font:inherit;font-size:12px}
+#voiceState{font-size:11px;color:var(--mint);min-height:18px}
+@media(max-width:560px){.app{padding:8px}.chatbox{min-height:42vh}.tools button{font-size:11px;padding:9px 10px}.login-card{padding:23px 18px}}
+
+
+/* RAYA 3.9.9 — refined adaptive glass interface */
+:root{--accent:#b9c9ff;--accent2:#70e8d4;--surface:rgba(12,20,36,.58)}
+body{background:radial-gradient(ellipse at 18% 0%,rgba(113,139,220,.34),transparent 38%),radial-gradient(ellipse at 92% 70%,rgba(65,205,186,.18),transparent 34%),linear-gradient(145deg,#050813 0%,#111b32 48%,#07111d 100%);background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
+.app{max-width:1080px;padding:clamp(10px,2.4vw,24px);gap:10px}
+.glass{background:linear-gradient(145deg,rgba(255,255,255,.115),rgba(255,255,255,.025)),rgba(15,24,43,.58);border:1px solid rgba(226,237,255,.2);backdrop-filter:blur(34px) saturate(180%);-webkit-backdrop-filter:blur(34px) saturate(180%);box-shadow:0 22px 65px rgba(0,0,0,.27),inset 0 1px rgba(255,255,255,.13)}
+header{border-radius:29px;padding:15px 18px;box-shadow:0 15px 44px #0003,inset 0 1px #ffffff20}
+.logo{border-radius:17px}
+main{gap:14px}.info{border-radius:26px;background:rgba(11,18,33,.43)}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px}
+.tools button{min-height:43px;border-radius:16px;background:rgba(255,255,255,.065);border:1px solid rgba(223,235,255,.16);font-size:12px}
+.tools button:focus-visible,button:focus-visible{outline:2px solid #8cebdc;outline-offset:2px}
+.chatbox{min-height:48vh;border-radius:29px;background:linear-gradient(145deg,rgba(9,16,30,.52),rgba(20,31,52,.34));box-shadow:inset 0 1px rgba(255,255,255,.08),0 18px 55px #0002}
+.msg{max-width:min(86%,720px);padding:13px 16px;font-size:14px;line-height:1.95;border-radius:21px}
+.user{border-bottom-right-radius:7px}.bot{border-bottom-left-radius:7px}
+.composer{padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(5,9,18,.92) 28%)}
+.composer textarea{min-height:54px;border-radius:21px;background:rgba(18,28,48,.84);border-color:#dbe7ff26}
+#send{min-width:82px;border-radius:19px}
+.panel{border-radius:25px;padding:16px;background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.025)),rgba(13,22,40,.72)}
+.entry{border-radius:16px;background:rgba(255,255,255,.045);border-color:#dce8ff20;padding:12px}
+footer{padding:12px;color:#92a3c0}
+.sectionTitle{font-size:15px;font-weight:800;margin:3px 0 9px}.sectionHint{font-size:11px;color:var(--muted);line-height:1.8}
+.cardGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:12px}
+.featureCard{padding:14px;border:1px solid #dce8ff22;border-radius:19px;background:linear-gradient(145deg,#ffffff0d,#ffffff04);min-width:0}
+.featureCard b{display:block;margin-bottom:6px;font-size:13px}.featureCard p{margin:0;color:var(--muted);font-size:11px;line-height:1.8}
+.featureCard .state{display:inline-flex;margin-top:9px;padding:5px 9px;border-radius:99px;background:#ffffff0b;border:1px solid #ffffff1a;font-size:10px;color:#c5d2ec}
+.formRow{display:grid;gap:6px;margin:10px 0}.formRow label{font-size:11px;color:var(--muted)}.formRow input,.formRow textarea,.formRow select{width:100%;border-radius:14px}
+.formRow textarea{min-height:88px;resize:vertical}
+.skillItem{display:flex;align-items:flex-start;gap:10px}.skillItem .skillText{flex:1;min-width:0}.skillItem small{display:block;line-height:1.7;margin-top:4px}
+.pill{display:inline-flex;border:1px solid #dce8ff25;border-radius:99px;padding:4px 9px;font-size:10px;color:#c8d7f3}
+.robot-stage{filter:drop-shadow(0 10px 20px #7cebd52a)}
+@media(max-width:560px){.app{padding:8px}.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.msg{max-width:96%}.chatbox{min-height:50vh}.info{padding:13px}.status{font-size:10px;padding:6px 8px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+</style></head>
+<body><div class="login-screen" id="loginScreen"><section class="glass login-card"><div class="robot-stage"><div class="robot"><div class="robot-antenna"></div><div class="robot-head"><div class="robot-face"><i class="robot-eye"></i><i class="robot-eye"></i></div></div><div class="robot-arm left"></div><div class="robot-arm right"></div><div class="robot-body"><i class="robot-core"></i></div></div></div><h2>به فضای رایا خوش آمدی</h2><p>رایا، دستیار هوشمند محلی توست. برای ساخت پروفایل محلی، یک نام نمایشی انتخاب کن.</p><input id="profileName" maxlength="24" autocomplete="nickname" placeholder="نام نمایشی تو"><button class="primary" id="enterApp">ورود به برنامه</button><div class="metric" style="margin-top:12px">این ورود فقط پروفایل محلی می‌سازد و سامانهٔ حساب کاربری یا رمز عبور امن نیست.</div></section></div>
+<div class="app" id="mainApp" style="visibility:hidden">
+<header class="glass"><div class="brandline"><div class="robot-stage"><div class="robot"><div class="robot-antenna"></div><div class="robot-head"><div class="robot-face"><i class="robot-eye"></i><i class="robot-eye"></i></div></div><div class="robot-arm left"></div><div class="robot-arm right"></div><div class="robot-body"><i class="robot-core"></i></div></div></div><div><h1>رایا</h1><small id="welcomeName">دستیار هوشمند محلی · نسخه ۳٫۹٫۷</small><div class="robot-caption">همراه گفت‌وگوی متنی و صوتی</div></div></div><div class="status" id="status">● آماده · مدل خاموش</div></header>
+<main>
+<section class="glass info">
+ <b style="color:var(--txt)">موتور فهم زبان · نسخه ۳٫۹٫۴</b><br>
+ رایا از مدل متنی محلی Qwen2.5-0.5B استفاده می‌کند. مهارت‌ها و پروژه‌ها به‌صورت محلی مدیریت می‌شوند. اتصال واقعی سرویس‌ها و جست‌وجوی گسترده به پیکربندی امن و سرویس پشتیبان نیاز دارند؛ این نسخه آن‌ها را به‌اشتباه متصل نشان نمی‌دهد.
+ <div class="tools">
+  <button id="memBtn">حافظه</button><button id="skillsBtn">مهارت‌های من</button><button id="appsBtn">اتصال برنامه‌ها</button><button id="projectsBtn">پروژه‌ها</button><button id="remBtn">یادآوری</button><button id="webBtn">جست‌وجوی اینترنت: روشن</button><button id="webTestBtn">آزمایش اتصال</button><button id="modelBtn">وضعیت مغز هوشمند</button><button id="fileBtn">افزودن فایل متنی</button><input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.html,.js,.css,.py,.xml,.log,text/plain,text/markdown,application/json" hidden><button id="voiceBtn">گفتار فارسی</button><button id="speakBtn">خواندن پاسخ</button><button id="capBtn">قابلیت‌های هوش مصنوعی</button><button id="testBtn">آزمون مغز</button><button id="clearBtn">پاک‌کردن چت</button>
+ </div>
+ <div class="voice-tools"><button id="stopSpeakBtn">توقف صدا</button><label class="muted" for="speechRate">سرعت صدا</label><select id="speechRate"><option value="0.85">آهسته</option><option value="1" selected>معمولی</option><option value="1.15">سریع</option></select><span id="voiceState"></span></div>
+</section>
+<section class="glass panel" id="panel"></section>
+<section class="glass chatbox"><div class="chat" id="chat"></div></section>
+</main>
+<div class="composer"><textarea id="input" rows="2" placeholder="هر طور راحتی حرف بزن…"></textarea><button id="send" class="primary">ارسال</button></div>
+<footer>RAYA 3.9.9 · Qwen2.5-0.5B · وب چندمنبعی · اتصال Google OAuth</footer>
+</div>
+<script>
+(()=>{'use strict';
+// نسخهٔ وب: ثبت Service Worker فقط روی HTTPS/localhost؛ فایل‌های مدل در Cache API خود Transformers.js می‌مانند.
+if('serviceWorker' in navigator && window.isSecureContext){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
+const $=id=>document.getElementById(id),KEY='offline_ai_brain_v3';
+const PROFILE_KEY='offline_ai_profile_v1';
+function enterProfile(){const name=$('profileName').value.trim().slice(0,24)||'کاربر';try{localStorage.setItem(PROFILE_KEY,name)}catch(_){}$('welcomeName').textContent='سلام '+name+' · دستیار محلی';$('loginScreen').style.display='none';$('mainApp').style.visibility='visible'}
+$('enterApp').addEventListener('click',enterProfile);$('profileName').addEventListener('keydown',e=>{if(e.key==='Enter')enterProfile()});
+try{const savedProfile=localStorage.getItem(PROFILE_KEY);if(savedProfile){$('profileName').value=savedProfile;enterProfile()}}catch(_){}
+let db;try{db=JSON.parse(localStorage.getItem(KEY))||{memory:[],history:[],reminders:[]}}catch{db={memory:[],history:[],reminders:[]}}
+let lastAnswer='',busy=false,context={lastIntent:'',lastTopic:''};
+const RAYA_SKILLS_KEY='raya_custom_skills_v1',RAYA_PROJECTS_KEY='raya_projects_v1',RAYA_CONNECT_KEY='raya_connect_config_v1';
+let customSkills=(()=>{try{return JSON.parse(localStorage.getItem(RAYA_SKILLS_KEY)||'[]')}catch(_){return []}})();
+let rayaProjects=(()=>{try{return JSON.parse(localStorage.getItem(RAYA_PROJECTS_KEY)||'[]')}catch(_){return []}})();
+let activeSkillId='';
+function saveSkills(){try{localStorage.setItem(RAYA_SKILLS_KEY,JSON.stringify(customSkills))}catch(e){alert('فضای ذخیره‌سازی در دسترس نیست.')}}
+function saveProjects(){try{localStorage.setItem(RAYA_PROJECTS_KEY,JSON.stringify(rayaProjects))}catch(e){alert('ذخیرهٔ پروژه انجام نشد.')}}
+function safeText(v){return String(v||'').replace(/[<>]/g,'').trim()}
+
+const save=()=>localStorage.setItem(KEY,JSON.stringify(db));
+const digitMap={'۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
+const norm=s=>String(s||'').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/ۀ/g,'ه').replace(/ؤ/g,'و').replace(/أ|إ/g,'ا').replace(/[۰-۹٠-٩]/g,d=>digitMap[d]).replace(/[\u200c\u200f\ufeff]/g,' ').replace(/[؟?!.,،؛:()\[\]«»"'`]/g,' ').replace(/\s+/g,' ').trim();
+const faNum=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
+const vocab=('سلام درود خوبی چطوری حالت چطوره ممنون مرسی سپاس خداحافظ فعلا اسم نام یادآوری یادم بنداز حافظه ذخیره کن یاد بگیر توضیح بده تعریف چیست یعنی چرا چگونه چطور برنج پخت غذا آشپزی دستور پخت ریاضی معادله حل کن مسئله منطق دلیل علت معلول باران ابر آسمان خورشید زمین مدرسه فارسی اجتماعی علوم تاریخ جغرافیا بازی ماینکرفت ماینکرافت کامپیوتر برنامه نویسی هوش مصنوعی یادگیری ماشین شبکه عصبی پایتخت فرانسه آلمان ایران تهران برلین پاریس علاقه دوست دارم هستم نیستم میخواهم میخوام دارم ندارم درست غلط تناقض مثال مرحله بیشتر ادامه کن بردارم برداری بردار برداشتم برداشت داشته باشم باشی باشد باشند باشید بودم هستم دارم داری دارد داریم دارید دارند بگو بگیر بگیرم میبرم میگیرم میگویم میگم میگیره میده میدن').split(' ');
+// لایهٔ واژگانی: واژه‌های پایه + واژه‌های دانش + واژه‌های دیده‌شده در حافظه
+const colloquial=[['آسمون','آسمان'],['اسمون','آسمان'],['ابیه','آبی است'],['ابی','آبی'],['آبیه','آبی است'],['ایه','است'],['میخوام','می خواهم'],['میخای','می خواهی'],['چیه','چیست'],['واسه','برای'],['رو','را'],['توش','در آن'],['اون','آن'],['اینا','اینها'],['اونا','آنها'],['بشه','شود'],['میشه','می شود'],['نمیشه','نمی شود'],['آبیه','آبی است'],['سرده','سرد است'],['گرمه','گرم است'],['بگو','بگو'],['چجوری','چگونه'],['چطوری','چگونه'],['کجاس','کجاست'],['کجاستش','کجاست']];
+const canonicalWord=w=>{for(const [a,b] of colloquial)if(w===a)return b;return w};
+function charDice(a,b){const grams=x=>{let z=[];for(let i=0;i<x.length-1;i++)z.push(x.slice(i,i+2));return z};let A=grams(a),B=grams(b);if(!A.length||!B.length)return 0;let hit=0,used=[];for(const x of A){let j=B.findIndex((y,i)=>y===x&&!used.includes(i));if(j>=0){hit++;used.push(j)}}return 2*hit/(A.length+B.length)}
+function wordLexicon(){let set=new Set(vocab);for(const [,a] of KNOWLEDGE||[]){for(const w of norm(a).split(' '))if(w.length>2)set.add(w)}for(const m of (db.memory||[]))for(const w of norm(m.text).split(' '))if(w.length>2)set.add(w);for(const g of syn)for(const term of g)for(const w of norm(term).split(' '))if(w.length>2)set.add(w);return [...set]}
+const DATASET_TYPO_MAP={"اظعار":"اظهار","فتبال":"فوتبال","مسولان":"مسئولان","اینده":"آینده","های":"هایی","موصوع":"موضوع","استیفاده":"استفاده","چشمیگیری":"چشمگیری","شیکست":"شکست","صفر":"سفر","افقانستان":"افغانستان","اعتراز":"اعتراض","ابی":"آبی","دولط":"دولت","برازیل":"برزیل","فرودقاه":"فرودگاه","نشت":"نشست","توحه":"توجه","چشنگیری":"چشمگیری","شیمال":"شمال","اسط":"است","خاست":"خواست","تهرآن":"تهران","حفط":"حفظ","ارزی":"ارضی","جاپان":"ژاپن","بدهد":"دهد","هداف":"هدف","ظبط":"ضبط","امریکایی":"آمریکایی","رییس":"رئیس","دیپلوماتیک":"دیپلماتیک","اشتقال":"اشتغال","افزاییش":"افزایش","مهندسین":"مهندسان","یافط":"یافت","دالر":"دلار","پارکینق":"پارکینگ","اقذام":"اقدام","تموم":"تمام","اسیا":"آسیا","ازمون":"آزمون","گفطگو":"گفتگو","توانسطند":"توانستند","کننط":"کنند","رصید":"رسید","چشوم":"چشم","رانندقان":"رانندگان","قمت":"قیمت","مقابقه":"مسابقه","سنگیین":"سنگین","تونستند":"توانستند","قردید":"گردید","صرطان":"سرطان","مسایل":"مسائل","هواشناثی":"هواشناسی","روابظ":"روابط","اتخاد":"اتخاذ","صعودی":"سعودی","اراعه":"ارائه","شدن":"شدند","سنکین":"سنگین","بیمارے":"بیماری","اموزش":"آموزش","پروررش":"پرورش","اغاز":"آغاز","اموزان":"آموزان","مشگل":"مشکل","تهزان":"تهران","موقابله":"مقابله","کورواسی":"کرواسی","فوطبال":"فوتبال","شقست":"شکست","اقتسادی":"اقتصادی","امتهان":"امتحان","پروزه":"پروژه","خاریجی":"خارجی","تغیر":"تغییر","تحصیلاتی":"تحصیلی","قییمت":"قیمت","پروروش":"پرورش","هست":"است","الودگی":"آلودگی","تعتیل":"تعطیل","هسنتد":"هستند","هستن":"هستند","اخرین":"آخرین","امده":"آمده","نماین":"نمایند","موضوغ":"موضوع","نتیچه":"نتیجه","افزیش":"افزایش","مضرر":"مضر","مدارص":"مدارس","اختتامییه":"اختتامیه","مسوولان":"مسئولان","رییسی":"رئیسی","مشکلاط":"مشکلات","ازاد":"آزاد","تاکید":"تأکید","افضایش":"افزایش","زییادی":"زیادی","توروم":"تورم","اورد":"آورد","قطار":"قطر","دهط":"دهد","کونند":"کنند","اهمییت":"اهمیت","ارایه":"ارائه","شند":"شدند","ازمایشگاهی":"آزمایشگاهی","هواء":"هوا","باشن":"باشند","دارو":"داروی","مدارث":"مدارس","اقصادی":"اقتصادی","سنقین":"سنگین","اذربایجان":"آذربایجان","برگذاری":"برگزاری","ناپزیری":"ناپذیری","مقاماط":"مقامات","گفدگو":"گفتگو","ترافیق":"ترافیک","اخییر":"اخیر","اتش":"آتش","قمیت":"قیمت","مذاقره":"مذاکره","خاهد":"خواهد","احتیات":"احتیاط","صنت":"صنعت","تقوییت":"تقویت","توجع":"توجه","موفقیعت":"موفقیت","قنند":"کنند","نسبط":"نسبت","دادن":"دادند","صانع":"صنایع","موضو":"موضوع","جمهوری":"جمهور","افرایش":"افزایش","مققابله":"مقابله","گزاشت":"گذاشت","صولح":"صلح","ازادی":"آزادی","ازمایشی":"آزمایشی","توانصتند":"توانستند","هواشناشی":"هواشناسی","کوره":"کره","دهاد":"دهد","توسئه":"توسعه","شیرکت":"شرکت","برسی":"بررسی","تهرن":"تهران","وضعیعت":"وضعیت","گزاری":"گذاری","فرهنکیان":"فرهنگیان","تهرون":"تهران","مشگلات":"مشکلات","منتقه":"منطقه","شکستت":"شکست","تلااش":"تلاش","اورده":"آورده","روستای":"روستایی","هواشناصی":"هواشناسی","طهران":"تهران","پزیر":"پذیر","منطغه":"منطقه","اوری":"آوری","دُلار":"دلار","مطره":"مطرح","اسمان":"آسمان","تغیرات":"تغییرات","شعرای":"شاعران","قربی":"غربی","قیل":"قبل","تهراان":"تهران","اقزایش":"افزایش","الوده":"آلوده","قفت":"گفت","نگرونی":"نگرانی","قوء":"قوه","اوروگوئه":"اروگوئه","گفتقو":"گفتگو","قزاری":"گذاری","الاعلاج":"العلاج","ازمایش":"آزمایش","امیز":"آمیز","ضرور":"ضروری","ارزوی":"آرزوی","اصفحان":"اصفهان","سییل":"سیل","نتییجه":"نتیجه","استفاد":"استفاده","قتگو":"گفتگو","بزگراه":"بزرگراه","خویش":"خود","خور":"خود","بزنامه":"برنامه","اسد":"است","امد":"آمد","اسیب":"آسیب","شیدیی":"شدیدی","بحس":"بحث","فوثبال":"فوتبال","ظرورت":"ضرورت","مقبله":"مقابله","متسفانه":"متاسفانه","تصادوف":"تصادف","همسایقان":"همسایگان","چشومگیری":"چشمگیری","اقتیصادی":"اقتصادی","اقدم":"اقدام","بشکست":"شکست","افظایش":"افزایش","قیمط":"قیمت","رغیب":"رقیب","دما":"دمای","کاهیش":"کاهش","داخالی":"داخلی","کنن":"کنند","بودن":"بودند","گزاش":"گزارش","حسساس":"حساس","العلاح":"العلاج","دارن":"دارند","سگه":"سکه","گرفتع":"گرفته","نقات":"نقاط","اید":"آید","تصمییم":"تصمیم","اعلان":"اعلام","اقای":"آقای","یاقت":"یافت","استقاده":"استفاده","اتی":"آتی","احرای":"اجرای","سیول":"سیل","الملی":"المللی","توانسط":"توانست","خاریج":"خارج","رانندکی":"رانندگی","موفقعیت":"موفقیت","مسولین":"مسئولین","روابت":"روابط","اقصاد":"اقتصاد","چشمیگری":"چشمگیری","بازاار":"بازار","بازاز":"بازار","امتهانات":"امتحانات","دانشقاه":"دانشگاه","بزار":"بازار","بازر":"بازار","شمآل":"شمال","نهائی":"نهایی","قضاییه":"قضائیه","ارامش":"آرامش","پروژ":"پروژه","بسار":"بسیار","مقاقه":"مسابقه","خواخد":"خواهد","باراش":"بارش","توچه":"توجه","هیت":"هیئت","ملیون":"میلیون","چشگیری":"چشمگیری","باعس":"باعث","کوناد":"کند","مواجع":"مواجه","دلیله":"دلیل","سحنرانی":"سخنرانی","انجان":"انجام","نقرانی":"نگرانی","کننتد":"کنند","تلاس":"تلاش","کردنند":"کردند","تهرران":"تهران","امریکا":"آمریکا","گقت":"گفت","اقتساد":"اقتصاد","خابر":"خبر","دارط":"دارد","مسعله":"مسئله","تحسیلی":"تحصیلی","جمهویر":"جمهور","چششمگیری":"چشمگیری","خبز":"خبر","شماالی":"شمالی","شممالی":"شمالی","استفادع":"استفاده","باال":"بالا","نفط":"نفت","شکصت":"شکست","دهت":"دهد","جوبی":"جنوبی","خارجیه":"خارجی","خبزگزاری":"خبرگزاری","باظار":"بازار","همجنین":"همچنین","نمایشقاه":"نمایشگاه","چسمگیری":"چشمگیری","امدند":"آمدند","رساندن":"رساندند","ورزشقاه":"ورزشگاه","اقثصادی":"اقتصادی","اظحار":"اظهار","اثتانه":"آستانه","رسیت":"رسید","ظروری":"ضروری","مساعل":"مسائل","یاقته":"یافته","مسنوعی":"مصنوعی","وحت":"وحدت","بانگ":"بانک","قیت":"قیمت","هذف":"هدف","تارخی":"تاریخی","ریاز":"ریاض","ملى":"ملی","توریزم":"توریسم","الملل":"المللی","مختلیف":"مختلف","منطقیه":"منطقه","هواشناسى":"هواشناسی","بینى":"بینی","تولیید":"تولید","رئیث":"رئیس","تاکیید":"تاکید","بزرک":"بزرگ","اقزود":"افزود","تلاطوم":"تلاطم","نمودند":"نمود","انفولانزا":"آنفولانزا","شممال":"شمال","بزگ":"بزرگ","شیدیدی":"شدیدی","باشه":"باشد","حظور":"حضور","ارژانتین":"آرژانتین","ریس":"رئیس","تلوزیونی":"تلویزیونی","بسیور":"بسیار","کنترول":"کنترل","چمشگیری":"چشمگیری","منظوره":"منظور","دچاره":"دچار","ارمقان":"ارمغان","زندکی":"زندگی","استانه":"آستانه","دانشکاه":"دانشگاه","بزگترین":"بزرگترین","توانس":"توانست","خوذ":"خود","مسعولان":"مسئولان","بزرکداشت":"بزرگداشت","کنفرانص":"کنفرانس","تبریگ":"تبریک","توانصت":"توانست","تومن":"تومان","توسه":"توسعه","شکشت":"شکست","استقلاال":"استقلال","دیگه":"دیگر","افتاب":"آفتاب","خوداری":"خودداری","هزف":"هدف","داشتن":"داشتند","مناتق":"مناطق","کشوور":"کشور","سخرانی":"سخنرانی","اثفهان":"اصفهان","مجلص":"مجلس","اشارع":"اشاره","پروش":"پرورش","اظافه":"اضافه","موفغ":"موفق","اهن":"آهن","اموزشی":"آموزشی","موضاعات":"موضوعات","باختن":"باختند","قرفته":"گرفته","ماردوم":"مردم","گسترس":"گسترش","مورده":"مورد","زیندگی":"زندگی","زامین":"زمین","هیات":"هیئت","اقتصدی":"اقتصادی","جاه":"جان","حوضه":"حوزه","قپتگو":"گفتگو","فططر":"فطر","حفز":"حفظ","خاهیم":"خواهیم","گقتگو":"گفتگو","منتقال":"منتقل","تونست":"توانست","تهروان":"تهران","نتیحه":"نتیجه","قاچاقجیان":"قاچاقچیان","نگرانیه":"نگرانی","رواط":"روابط","مخطلف":"مختلف","سئل":"سیل","افضود":"افزود","تاکد":"تاکید","انرزی":"انرژی","تغیراتی":"تغییراتی","ملاحضه":"ملاحظه","بیمای":"بیماری","جیدیدی":"جدیدی","جمهئر":"جمهور","قرا":"قرار","اییران":"ایران","نسیت":"نسبت","باعص":"باعث","قران":"قرآن","دلییل":"دلیل","معشیت":"معیشت","دیالوق":"دیالوگ","مقایل":"مقابل","امللی":"المللی","ارتقاء":"ارتقای","همرا":"همراه","کورة":"کره","شمای":"شمالی","تروریزم":"تروریسم","افزایس":"افزایش","انها":"آنها","قرفت":"گرفت","پاسوخ":"پاسخ","صللح":"صلح","اظار":"اظهار","خبار":"خبر","روباتیک":"رباتیک","گزشته":"گذشته","فوبتال":"فوتبال","پرذاختند":"پرداختند","جمور":"جمهور","خصوس":"خصوص","شومالی":"شمالی","رسد":"رسید","انتضامی":"انتظامی","برقزار":"برگزار","قرفتند":"گرفتند","اروپاه":"اروپا","کروه":"کره","دیپلوماسی":"دیپلماسی","پروتوکل":"پروتکل","ارض":"ارز","کوچیک":"کوچک","الملللی":"المللی","سییاسی":"سیاسی","اختلاص":"اختلاس","احتیمالی":"احتمالی","اکیب":"اکیپ","حاظر":"حاضر","جیدید":"جدید","فلم":"فیلم","خواهت":"خواهد","رفط":"رفت","مناصبت":"مناسبت","مجروه":"مجروح","داشطه":"داشته","صورط":"صورت","درامد":"درآمد","کناد":"کند","مسابغات":"مسابقات","مرحل":"مرحله","رانندقی":"رانندگی","نتونست":"نتوانست","کنه":"کند","مرحلع":"مرحله","دیپلماصی":"دیپلماسی","موجه":"مواجه","برخودار":"برخوردار","داخی":"داخلی","اورمیه":"ارومیه","تاککید":"تاکید","یافطه":"یافته","شورا":"شورای","کند":"کنند","گزراش":"گزارش","اققتصادی":"اقتصادی","نگرنی":"نگرانی","مهراباد":"مهرآباد","اندیشده":"اندیشیده","قوق":"فوق","خوراسان":"خراسان","فرهنکی":"فرهنگی","اقتتاح":"افتتاح","مرحلی":"مرحله","تسحیلات":"تسهیلات","دلالر":"دلار","مردوم":"مردم","مقابعه":"مسابقه","کرداند":"کردند","کنط":"کند","نشصت":"نشست","اهمیّت":"اهمیت","صخنرانی":"سخنرانی","پنچ":"پنج","فودبال":"فوتبال","عوامیل":"عوامل","اقتتصادی":"اقتصادی","قینت":"قیمت","شکسط":"شکست","ضروت":"ضرورت","فیمت":"قیمت","قزارش":"گزارش","داشد":"داشت","هیعت":"هیئت","ایحاد":"ایجاد","جمهیر":"جمهور","منطقع":"منطقه","خواستر":"خواستار","توانستن":"توانستند","اقدمات":"اقدامات","واکثن":"واکسن","بزگداشت":"بزرگداشت","قزاقزستان":"قزاقستان","همکای":"همکاری","موصری":"موثری","تحصون":"تحصن","صحه":"صحت","خوارجی":"خارجی","باشط":"باشد","صانحه":"سانحه","جدیید":"جدید","همیاری":"همکاری","سوییس":"سوئیس","تههران":"تهران","خوااهد":"خواهد","امروظ":"امروز","دوشوار":"دشوار","وضعییت":"وضعیت","امار":"آمار","گزاشته":"گذاشته","همچینین":"همچنین","سورییه":"سوریه","امادگی":"آمادگی","بده":"دهد","پارگ":"پارک","شومال":"شمال","باشقاه":"باشگاه","اقتصاضی":"اقتصادی","تهرام":"تهران","اموز":"آموز","کره":"کرهٔ","مسبقه":"مسابقه","فطز":"فطر","رفد":"رفت","گفگتو":"گفتگو","سطه":"سطح","اتقصادی":"اقتصادی","پالایشقاه":"پالایشگاه","براای":"برای","چرغ":"چرخ","قذشته":"گذشته","قرداد":"قرارداد","پلس":"پلیس","گزازش":"گزارش","مرر":"مرور","الاینده":"آلاینده","انفلانزا":"آنفولانزا","خصوض":"خصوص","همصایگان":"همسایگان","واکسناسیون":"واکسیناسیون","مسءله":"مسئله","اتخاز":"اتخاذ","دارویی":"داروی","نشون":"نشان","فطیر":"فطر","رسیید":"رسید","چششم":"چشم","طورت":"طور","بید":"بود","ازمایشات":"آزمایشات","نووین":"نوین","دسد":"دست","ترکمستان":"ترکمنستان","موشکل":"مشکل","تقویب":"تقویت","انان":"آنان","لازیم":"لازم","اسطقبال":"استقبال","صین":"چین","فرهنقیان":"فرهنگیان","شاعیر":"شاعر","اییرانی":"ایرانی","استفده":"استفاده","طراخی":"طراحی","وحادت":"وحدت","مسعول":"مسئول","موخدر":"مخدر","تاکیت":"تاکید","پیذا":"پیدا","حماییت":"حمایت","خصووص":"خصوص","موفک":"موفق","گزاران":"گذاران","سخنارنی":"سخنرانی","توسیعه":"توسعه","ضرروت":"ضرورت","جنوبعی":"جنوبی","قاچاقیان":"قاچاقچیان","پزشگی":"پزشکی","رایقان":"رایگان","سووالات":"سوالات","صعپ":"صعب","نشاست":"نشست","صعف":"صعب","اوردند":"آوردند","قشور":"کشور","موفّق":"موفق","سراصر":"سراسر","نمایندهگان":"نمایندگان","نیشست":"نشست"};
+const DATASET_VALID_WORDS=new Set('صفر بها های رو کند شود نمود بدهد بده کنم کرد میکند می‌کند می‌شود میشد شده است هست بود نه او تو من ما شما که را در از به با برای و یا هم آن این اگر اما چون تا چه چی چرا کجا کی چند هر همه هیچ فقط مثل راه کار بار باران روز شب ماه سال خانه شهر کشور ایران بازی کتاب متن نام اسم گفت گفتن گفته بودم هستم نیستم دارد دارند دارم داریم'.split(' '));
+function correctToken(w,allTokens=[]){w=canonicalWord(w);if(DATASET_VALID_WORDS.has(w))return w;let lex=wordLexicon();if(lex.includes(w))return w;if(Object.prototype.hasOwnProperty.call(DATASET_TYPO_MAP,w))return DATASET_TYPO_MAP[w];if(w.length<4)return w;let best=w,bestScore=0;for(const v of lex){if(Math.abs(v.length-w.length)>2)continue;let d=lev(w,v);if(d>2)continue;let score=.58*(1-d/Math.max(w.length,v.length))+.42*charDice(w,v);if(score>bestScore){bestScore=score;best=v}}return bestScore>=.82?best:w}
+function correctText(s){let raw=norm(s).split(' ').filter(Boolean);return raw.map(w=>correctToken(w,raw)).join(' ')}
+const stop=new Set('من تو او ما شما آنها این آن یه یک و یا به از در با برای که را هم هست است بود شد می کنم کنه کنی کنید هستی لطفا لطفاً'.split(' '));
+const syn=[
+ ['سلام','درود','هلو','hello','hi','salam'],['خوبی','حالت خوبه','حالت چطوره','چطوری','احوالت','چه خبر'],
+ ['ممنون','مرسی','سپاس','متشکرم','دمت گرم'],['خداحافظ','فعلا','بای','بدرود'],
+ ['اسم','نام','اسمم','نامم'],['یادآوری','یادم بنداز','یادآور','یادآوری کن'],['یادت باشه','به خاطر بسپار','ذخیره کن','یاد بگیر'],
+ ['ساعت','زمان','الان ساعت چنده'],['تاریخ','امروز چندمه','امروز چه روزیه'],
+ ['کمک','راهنمایی','کمکم کن'],['خسته','خستگی','بی حوصله'],['علاقه','دوست دارم','علاقه مندم']
+];
+function lev(a,b){if(a===b)return 0;if(!a.length)return b.length;if(!b.length)return a.length;let prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let cur=[i];for(let j=1;j<=b.length;j++)cur[j]=Math.min(cur[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}return prev[b.length]}
+function close(a,b){if(a===b)return true;if(Math.min(a.length,b.length)<4)return false;return lev(a,b)<=Math.max(1,Math.floor(Math.max(a.length,b.length)*.23))}
+function expandTokens(s){return correctText(s).split(' ').filter(x=>x&&!stop.has(x))}
+function groupMatch(text,group){let n=norm(text);return group.some(term=>{let t=norm(term);if(n.includes(t))return true;let words=t.split(' ');if(words.length===1)return n.split(' ').some(w=>close(w,t));return false})}
+function has(text,words){return words.some(w=>groupMatch(text,[w]))}
+function add(text,who='bot',persist=true,img=null){
+ let el=document.createElement('div');el.className='msg '+who;if(img){let im=document.createElement('img');im.src=img;el.append(im)}let span=document.createElement('span');if(who==='bot'&&/https:\/\//.test(text)){let re=/https:\/\/[^\s]+/g,last=0,m;while((m=re.exec(text))){span.append(document.createTextNode(text.slice(last,m.index)));let a=document.createElement('a');a.href=m[0].replace(/[).،,]+$/,'');a.textContent=a.href;a.target='_blank';a.rel='noopener noreferrer';a.style.color='#b9c9ff';span.append(a);last=re.lastIndex}span.append(document.createTextNode(text.slice(last)))}else span.textContent=text;el.append(span);$('chat').append(el);el.scrollIntoView({behavior:'smooth',block:'nearest'});
+ if(persist){db.history.push({text,who,at:Date.now()});db.history=db.history.slice(-100);save()}return el;
+}
+function render(){ $('chat').replaceChildren();if(!db.history.length){add('سلام! من رایا، دستیار محلی نسخهٔ ۳٫۹٫۷ هستم. سؤالت را بررسی می‌کنم؛ اگر جست‌وجوی اینترنت روشن و اتصال برقرار باشد، برای اطلاعات تازه هم در ویکی‌مدیا و نمایه‌های علمی OpenAlex/Crossref جست‌وجو می‌کنم.','bot',false);return}db.history.slice(-70).forEach(m=>add(m.text,m.who,false))}
+render();
+function showThinking(){let el=document.createElement('div');el.className='thinking';el.innerHTML='<span class="orbit"></span><span>در حال تحلیل پیام…</span>'; $('chat').append(el);el.scrollIntoView({behavior:'smooth',block:'nearest'});return el}
+function remember(s){db.memory.push({text:s,at:Date.now()});db.memory=db.memory.slice(-400);save()}
+function fuzzyScore(q,s){let a=expandTokens(q),b=expandTokens(s);if(!a.length||!b.length)return 0;let hit=0;for(let x of a)if(b.some(y=>close(x,y)))hit++;return hit/Math.max(a.length,b.length)}
+function retrieve(q){let best=null,sc=0;for(let m of db.memory){let x=fuzzyScore(q,m.text);if(x>sc){sc=x;best=m}}return sc>=.25?best:null}
+function mathAnswer(q){
+ let s=norm(q).replace(/چند میشه|حساب کن|محاسبه کن|حاصل|جواب|برابر است با|را حل کن|حل کن/g,'').replace(/به علاوه|بعلاوه/g,'+').replace(/منهای/g,'-').replace(/ضربدر|ضرب/g,'*').replace(/تقسیم بر/g,'/').replace(/×/g,'*').replace(/÷/g,'/').trim();
+ // معادلهٔ خطی یک‌متغیره: ax+b=c یا شکل‌های مشابه؛ بدون eval
+ if(s.includes('=') && /x/.test(s)){
+  const sides=s.split('='); if(sides.length===2){
+   const parseLinear=expr=>{let z=expr.replace(/\s/g,'').replace(/-/g,'+-').replace(/^\+/,'');let a=0,b=0;for(const term of z.split('+').filter(Boolean)){if(term.includes('x')){let c=term.replace('x','');a+=c===''?1:c==='-'?-1:Number(c)}else b+=Number(term)}return Number.isFinite(a)&&Number.isFinite(b)?{a,b}:null};
+   const L=parseLinear(sides[0]),R=parseLinear(sides[1]);if(L&&R){let A=L.a-R.a,B=R.b-L.b;if(Math.abs(A)<1e-12)return Math.abs(B)<1e-12?'این معادله بی‌شمار جواب دارد.':'این معادله جواب ندارد.';let x=B/A;return `معادله را مرحله‌به‌مرحله حل می‌کنیم:\n${faNum(L.a)}x ${L.b>=0?'+':''}${faNum(L.b)} = ${faNum(R.b)}\n${faNum(A)}x = ${faNum(B)}\nx = ${faNum(Number(x.toFixed(8)))}`}
+  }
+ }
+ let m=s.match(/(-?\d+(?:\.\d+)?)\s*([+\-*/])\s*(-?\d+(?:\.\d+)?)/);if(!m)return null;
+ let a=+m[1],b=+m[3],o=m[2],r=o==='+'?a+b:o==='-'?a-b:o==='*'?a*b:b?a/b:NaN;
+ return Number.isFinite(r)?`حساب کردم: ${faNum(a)} ${o} ${faNum(b)} = ${faNum(Number(r.toFixed(8)))}`:'تقسیم بر صفر ممکن نیست.';
+}
+function factFrom(q){let m=q.match(/(?:یادت باشه|یادت بمونه|به خاطر بسپار|ذخیره کن|یاد بگیر)\s*[:،]?\s*(.+)/i);if(m)return m[1].trim();if(/^(?:اسم من|نام من)\s*(?:چیه|چیست|چه کسی است)\??$/i.test(norm(q)))return null;m=q.match(/(?:اسم من|نام من)\s+(.+?)(?:\s+(?:هست|است))?$/i);if(m)return 'نام کاربر: '+m[1].trim();m=q.match(/(?:من به|من از)\s*(.+?)\s*(?:علاقه دارم|خوشم میاد)/i);if(m)return 'ترجیح کاربر: '+m[1].trim();return null}
+function intent(q){
+ let n=correctText(q),t=n.split(' ').filter(Boolean);
+ if(/^(سلام|درود|هلو|hello|hi)$/.test(n))return 'greeting';
+ if(/^(خوبی|حالت خوبه|حالت چطوره|چطوری|احوالت|چه خبر)\??$/.test(n))return 'howareyou';
+ if(/^(ممنون|مرسی|سپاس|متشکرم|دمت گرم)$/.test(n))return 'thanks';
+ if(/^(خداحافظ|فعلا|بای|بدرود)$/.test(n))return 'bye';
+ if(/^(یادت باشه|یادت بمونه|به خاطر بسپار|ذخیره کن|یاد بگیر)/.test(n))return 'remember';
+ if(/^(ساعت|الان ساعت چنده|زمان)$/.test(n))return 'time';
+ if(/^(تاریخ|امروز چندمه|امروز چه روزیه)$/.test(n))return 'date';
+ if(/^(کمک|راهنمایی|کمکم کن)$/.test(n))return 'help';
+ if(/^(اسم تو چیه|اسمت چیه|نامت چیه|اسم شما چیه|تو کی هستی)\??$/.test(n))return 'assistantname';
+ if(/(اسم من|نام من|اسمم چیه|اسم من چیه)/.test(n))return 'myname';
+ if(/(چی یادت|حافظه|چی میدونی درباره من|چه چیزهایی ذخیره)/.test(n))return 'memory';
+ if(/(علاقه دارم|دوست دارم|خوشم میاد)/.test(n))return 'preference';
+ if(/(خسته ام|خسته‌ام|بی حوصله ام)/.test(n))return 'mood';
+ if(/(چرا|چطور|چگونه|توضیح بده|معنی|تعریف|چیست|یعنی چه)/.test(n))return 'explain';
+ return 'unknown';
+}
+const KNOWLEDGE=[
+[/هوش مصنوعی چیست|هوش مصنوعی یعنی چه/,'هوش مصنوعی شاخه‌ای از علوم رایانه است که سامانه‌هایی برای انجام کارهایی مانند تشخیص الگو، پردازش زبان، پیش‌بینی و تصمیم‌گیری می‌سازد. سامانه‌های قانون‌محور با مدل‌های آموزش‌دیده یکسان نیستند.'],
+[/یادگیری ماشین چیست|ماشین لرنینگ چیست/,'یادگیری ماشین بخشی از هوش مصنوعی است که در آن مدل از نمونه‌ها الگو می‌آموزد و برای داده‌های تازه پیش‌بینی می‌کند.'],
+[/شبکه عصبی چیست/,'شبکهٔ عصبی مصنوعی مدلی محاسباتی شامل لایه‌هایی از واحدهای ساده و وزن‌های قابل‌آموزش است. آموزش، وزن‌ها را برای کاهش خطا تنظیم می‌کند.'],
+[/چرا آسمان آبی است|علت آبی بودن آسمان/,'مولکول‌های هوا نور آبی خورشید را بیشتر از نور قرمز پراکنده می‌کنند؛ به همین دلیل آسمان در روز معمولاً آبی دیده می‌شود.'],
+[/آب در چند درجه می جوشد|نقطه جوش آب/,'آب خالص در فشار معمول جو و نزدیک سطح دریا حدود ۱۰۰ درجهٔ سلسیوس می‌جوشد؛ فشار بر نقطهٔ جوش اثر می‌گذارد.'],
+[/بزرگترین سیاره|بزرگ ترین سیاره منظومه شمسی/,'مشتری بزرگ‌ترین سیارهٔ منظومهٔ شمسی است.'],
+[/پایتخت آلمان/,'پایتخت آلمان برلین است.'],[/پایتخت ایران/,'پایتخت ایران تهران است.'],[/پایتخت فرانسه/,'پایتخت فرانسه پاریس است.'],[/ماینکرفت چیست|minecraft چیست/,'ماینکرفت یک بازی سندباکس است؛ بازیکن می‌تواند در جهان بلوکی آن کاوش کند، منابع جمع‌آوری کند، سازه بسازد و در حالت‌های مختلف بازی کند.'],[/علت باران چیست|باران چگونه تشکیل می شود/,'باران وقتی شکل می‌گیرد که بخار آب در جو سرد شود و قطره‌های آب در ابرها به اندازه‌ای رشد کنند که به زمین ببارند. ممکن است از محل ایستادن تو ابر دیده نشود، چون ابر باران‌زا دورتر است یا دید محدود باشد.'],
+[/فتوسنتز چیست|گیاهان چگونه غذا می سازند/,'در فتوسنتز، گیاهان با انرژی نور، آب و دی‌اکسید کربن را به مواد قندی تبدیل می‌کنند و اکسیژن آزاد می‌شود.'],
+[/اتم چیست/,'اتم واحد بنیادی یک عنصر شیمیایی است؛ هسته‌ای از پروتون و نوترون دارد و الکترون‌ها پیرامون آن قرار دارند.'],
+[/گرانش چیست|جاذبه چیست/,'گرانش برهم‌کنش جاذبه‌ای میان اجسام دارای جرم است. گرانش زمین به اجسام نزدیک سطح آن شتاب رو به زمین می‌دهد.'],
+[/فرمول شیمیایی آب|آب از چه ساخته شده/,'مولکول آب از دو اتم هیدروژن و یک اتم اکسیژن تشکیل شده و فرمول آن H₂O است.'],
+[/زمین چند قمر دارد|قمر زمین چیست/,'زمین یک قمر طبیعی شناخته‌شده دارد: ماه.'],
+[/چطور برنج درست کنم|طرز پخت برنج|روش پخت برنج/,'برای برنج آبکش: برنج را چند بار بشوی و مدتی بخیسان. در آب جوش بپز تا دانه کمی نرم شود اما له نشود؛ سپس آبکش کن و با حرارت کم و درِ بسته دم بگذار تا بخار آن را کامل بپزد. مقدار آب و زمان به نوع برنج بستگی دارد.'],
+[/املت چگونه درست کنم|طرز تهیه املت/,'برای املت ساده، گوجهٔ خردشده را در تابه بپز تا نرم و کم‌آب شود. تخم‌مرغ‌ها را اضافه کن، آرام هم بزن و تا وقتی کاملاً بپزند روی حرارت ملایم نگه دار. مراقب تابهٔ داغ باش.'],
+[/ماینکرفت چگونه بازی می شود|در ماینکرفت چه کار کنیم/,'در ماینکرفت می‌توانی منابع جمع کنی، ابزار بسازی، پناهگاه درست کنی و محیط را کاوش کنی. در حالت بقا مدیریت منابع و امنیت مهم است؛ در حالت خلاقانه منابع نامحدود برای ساخت‌وساز داری.']
+];
+function knowledge(q){let n=correctText(q);for(const [re,a] of KNOWLEDGE)if(re.test(n))return a;let hit=semanticKnowledge(q);return hit?hit.answer:null;}
+function classifyTopic(q){let n=correctText(q);if(/برنج|غذا|بپزم|بپزی|آشپزی|دستور پخت/.test(n))return 'آشپزی';if(/بازی|ماینکرفت|گیم|مرحله بازی/.test(n))return 'بازی';if(/معادله|ریاضی|حساب|عدد/.test(n))return 'ریاضی';if(/مدرسه|امتحان|درس|فارسی|اجتماعی|علوم/.test(n))return 'درس و مدرسه';if(/کد|برنامه نویسی|html|جاوااسکریپت/.test(n))return 'برنامه‌نویسی';return '';}
+// معماری فهم جمله: توکن‌سازی، نرمال‌سازی محاوره، نقش‌های معنایی تقریبی و بازیابی رتبه‌بندی‌شده.
+const semanticStop=new Set([...stop,'چی','چه','چرا','چطور','چگونه','کدام','کجا','کی','آیا','است','هست','بود','شد','شود','می','را','از','تا','روی','زیر','برای','درباره','میشه','کنم','کنی','کنید']);
+function stemFa(w){let x=canonicalWord(w);for(const suf of ['ترین','هایشان','هایمان','هایتان','هایش','هایی','های','ها','های','تر','مان','تان','شان','ش','ی']){if(x.length>suf.length+3&&x.endsWith(suf)){x=x.slice(0,-suf.length);break}}return x}
+function tokensFa(q){return correctText(q).split(' ').map(stemFa).filter(w=>w&&!semanticStop.has(w)&&w.length>1)}
+function questionKind(q){let n=correctText(q);if(/چرا|علت|دلیل/.test(n))return 'علت';if(/چطور|چگونه|روش|طرز/.test(n))return 'روش';if(/چیست|چیه|ایه|یعنی|تعریف/.test(n))return 'تعریف';if(/چند|مقدار|چه قدر|چقدر/.test(n))return 'مقدار';if(/کجا|کجاست/.test(n))return 'مکان';if(/کی|چه زمانی|تاریخ|ساعت/.test(n))return 'زمان';if(/آیا|درسته|صحیح|ممکنه|امکان/.test(n))return 'بله‌خیر';return 'باز'}
+function extractFrame(q){let n=correctText(q),ts=tokensFa(q),verbs=n.split(' ').filter(w=>['است','هست','بود','شد','شود','دارد','دارند','ساخت','ساخته','بپزم'].includes(w));let topic=classifyTopic(q);if(!topic){if(/آسمان|هوا|باران|آب|زمین|خورشید|سیاره|گیاه|اتم|گرانش/.test(n))topic='علوم';else if(/پایتخت|کشور|قاره|شهر/.test(n))topic='جغرافیا';else if(/اسم|حافظه|یاد|علاقه/.test(n))topic='حافظه';else if(/بازی|مرحله|بازیکن/.test(n))topic='بازی'}return {questionType:questionKind(q),topic,verbs,terms:ts.slice(0,14),hasNegation:n.split(' ').some(w=>['نیست','نیستم','نیستی','نیستند','نمی','نه','هرگز','هیچگاه'].includes(w)||w.startsWith('نمی')),hasComparison:/(بیشتر|کمتر|بزرگتر|کوچکتر|بلندتر|کوتاه تر)/.test(n)}}
+function semanticSimilarity(a,b){let A=tokensFa(a),B=tokensFa(b);if(!A.length||!B.length)return 0;let setB=new Set(B),over=A.filter(x=>setB.has(x)).length;let coverage=over/Math.sqrt(A.length*B.length);let phrase=0;for(let i=0;i<A.length-1;i++)if(B.join(' ').includes(A[i]+' '+A[i+1]))phrase+=1;return Math.min(1,coverage+.08*phrase)}
+function semanticKnowledge(q){let docs=KNOWLEDGE.map(([re,a])=>({pattern:re.source,answer:a}));let ranked=docs.map(d=>{let title=d.pattern.replace(/\\/g,' ').replace(/\|/g,' ');return {...d,score:semanticSimilarity(q,title)}}).sort((a,b)=>b.score-a.score);let best=ranked[0],second=ranked[1];if(best&&best.score>=.30&&(!second||best.score-second.score>=.025))return {answer:best.answer,score:best.score};return null}
+function understand(q){let corrected=correctText(q),frame=extractFrame(corrected),tokens=tokensFa(corrected);let ranked=(db.memory||[]).map(m=>({item:m,score:semanticSimilarity(corrected,m.text)})).sort((a,b)=>b.score-a.score);return {original:q,normalized:corrected,tokens,frame,memoryMatch:ranked[0]&&ranked[0].score>=.34?ranked[0]:null}}
+function reasoningAnswer(q){
+ const n=correctText(q), z=n.replace(/\s+/g,' ');
+ // Temporal arithmetic: weekday + or after N days.
+ const wd=[['شنبه',0],['یکشنبه',1],['دوشنبه',2],['سه شنبه',3],['چهارشنبه',4],['پنجشنبه',5],['جمعه',6]];
+ let m=z.match(/(شنبه|یکشنبه|دوشنبه|سه شنبه|چهارشنبه|پنجشنبه|جمعه).{0,16}?(\d+)\s*(?:روز|day)/);
+ if(m){let start=wd.find(x=>m[1].includes(x[0]));if(start){let ix=(start[1]+Number(m[2]))%7;return `${m[1]} به‌علاوهٔ ${faNum(m[2])} روز می‌شود ${wd[ix][0]}؛ چون روزهای هفته هر ۷ روز تکرار می‌شوند.`}}
+ m=z.match(/(\d+)\s*روز\s*(?:بعد از|پس از)\s*(شنبه|یکشنبه|دوشنبه|سه شنبه|چهارشنبه|پنجشنبه|جمعه)/);
+ if(m){let ix=(wd.find(x=>x[0]===m[2])[1]+Number(m[1]))%7;return `${faNum(m[1])} روز بعد از ${m[2]} می‌شود ${wd[ix][0]}.`}
+ // Take-away: support both digits and Persian number words in natural sentences.
+ const numWords={'یک':1,'یکی':1,'دو':2,'سه':3,'چهار':4,'پنج':5,'شش':6,'هفت':7,'هشت':8,'نه':9,'ده':10};
+ const numAlt='(?:\\d+|یک|یکی|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده)';
+ const takeWord=new RegExp('(?:اگر\\s*)?('+numAlt+')\\s*(?:تا\\s*)?(?:سیب|کتاب|توپ|مهره|شکلات).{0,55}?('+numAlt+')\\s*(?:تا\\s*)?(?:بردار|بردارم|برداری|برداشت|برداشتم)');
+ let wordTake=z.match(takeWord);
+ if(wordTake){let cv=x=>numWords[x]??Number(x),total=cv(wordTake[1]),taken=cv(wordTake[2]);if(Number.isFinite(total)&&Number.isFinite(taken))return `از ${faNum(total)} مورد، ${faNum(taken)} تا برداشته‌ای؛ پس ${faNum(taken)} تا پیش توست و ${faNum(total-taken)} تا باقی می‌ماند.`}
+ m=z.match(/(?:اگر\s*)?(\d+)\s*(?:تا\s*)?(?:سیب|سیب|کتاب|توپ|مهره|شکلات).{0,35}?(?:بر)?دار(?:م|ی|د)?\s*(\d+)|(?:از\s*)(\d+)\s*(?:تا\s*)?(?:سیب|کتاب|توپ|مهره|شکلات).{0,25}?(?:بردار|برداشتم|برداری)/);
+ if(m){let total=Number(m[1]||m[3]),take=Number(m[2]||((z.match(/(?:بردار|برداشتم|برداری)\s*(\d+)/)||[])[1]));if(Number.isFinite(total)&&Number.isFinite(take))return `اگر ${faNum(total)} تا داشته باشی و ${faNum(take)} تا برداری، ${faNum(total-take)} تا باقی می‌ماند.`}
+ if(/(?:سه|3|۳)\s*(?:تا\s*)?سیب/.test(z)&&/(?:دو|2|۲)\s*(?:تا\s*)?(?:بردار|بردارم|برداری)|(?:بردار|برداشتم|برداری)\s*(?:دو|2|۲)/.test(z))return 'اگر ۳ سیب داشته باشی و ۲ تا برداری، ۲ سیبی که برداشته‌ای پیش توست و ۱ سیب باقی می‌ماند.';
+ // Common inference patterns, explicitly explain assumptions.
+ if(/قطار/.test(z)&&/(برق|الکتریک)/.test(z)&&/(دود|باد|جهت باد)/.test(z))return 'اگر قطار برقی باشد، از موتور خودش دودِ اگزوز تولید نمی‌کند؛ بنابراین جهت باد برای تعیین جهت دودِ قطار کاربردی ندارد. این نتیجه دربارهٔ دودِ خود قطار است، نه آلودگی احتمالی اطراف.';
+ if(/پنگوئن/.test(z)&&/(پرواز|پرواز می کند|پرنده)/.test(z))return 'پنگوئن پرنده است، اما پرواز نمی‌کند. پس از «پرنده بودن» به‌تنهایی نمی‌توان نتیجه گرفت که آن جانور توان پرواز دارد.';
+ if(/چهار گربه|۴ گربه|4 گربه/.test(z)&&/(گوشه|اتاق)/.test(z))return 'اگر در هر گوشهٔ اتاق یک گربه باشد، تعداد گربه‌ها ۴ تاست؛ مگر اینکه صورت سؤال شرط دیگری اضافه کند.';
+ if(/سایه/.test(z)&&/(تغییر|حرکت|بلند|کوتاه)/.test(z))return 'سایه با تغییر زاویهٔ تابش نور تغییر می‌کند. چون موقعیت ظاهری خورشید در آسمان طی روز عوض می‌شود، جهت و طول سایه هم تغییر می‌کند.';
+ if(/آب/.test(z)&&/(یخ|فریز|منجمد|بستن)/.test(z))return 'آب وقتی گرما از دست می‌دهد و در فشار معمول به حدود صفر درجهٔ سلسیوس می‌رسد، می‌تواند یخ بزند. فریزر گرما را از آب می‌گیرد؛ فقط «قرار گرفتن در فریزر» بدون رسیدن به دمای مناسب کافی نیست.';
+ if(/توپ/.test(z)&&/(سقوط|افتادن|سرعت)/.test(z))return 'در خلأ، جسمِ رهاشده نزدیک سطح زمین با شتاب گرانش سرعت می‌گیرد. در هوا، مقاومت هوا هم اثر دارد؛ پس سرعت دقیق به ارتفاع، شکل و جرم جسم و شرایط هوا وابسته است.';
+ if(/اقیانوس|دریا/.test(z)&&/(شیرین|آب شیرین|نمک|شوری)/.test(z))return 'اگر آب اقیانوس به‌طور گسترده شیرین‌تر شود، شوری و چگالی آب تغییر می‌کند و این می‌تواند جریان‌های اقیانوسی، زیست‌بوم‌ها و چرخهٔ مواد مغذی را مختل کند. شدت اثر به مقدار و سرعت تغییر بستگی دارد.';
+ if(/دو شاهد|دو نفر/.test(z)&&/(متناقض|مخالف|متفاوت)/.test(z))return 'وقتی روایت دو شاهد با هم فرق دارد، نباید فوراً یکی را درست فرض کرد. باید جزئیات مستقل، زمان و زاویهٔ مشاهده، سازگاری با شواهد فیزیکی و احتمال خطای حافظه را جداگانه بررسی کرد.';
+ if(/ظاهر/.test(z)&&/(محتوا|کتاب)/.test(z))return 'ظاهر کتاب دربارهٔ جلد، اندازه و طراحی آن است؛ محتوای کتاب دربارهٔ اطلاعات و داستان درون آن. از ظاهر به‌تنهایی نمی‌توان کیفیت محتوا را قطعی نتیجه گرفت.';
+ if(/حافظه/.test(z)&&/(کوتاه مدت|بلند مدت)/.test(z))return 'حافظهٔ کوتاه‌مدت اطلاعات را برای مدت کوتاهی نگه می‌دارد؛ حافظهٔ بلندمدت می‌تواند اطلاعات را برای مدت طولانی‌تری ذخیره کند. تمرین، معنا دادن و مرور می‌توانند به ماندگاری یادگیری کمک کنند.';
+ if(/همیشه/.test(z)&&/(هرگز|هیچ وقت|هیچگاه)/.test(z))return 'برای تشخیص تناقض باید ببینیم دو گزاره دربارهٔ یک موضوع، زمان و شرایط یکسان هستند یا نه. «همیشه» و «هرگز» ممکن است متناقض باشند، اما بدون متن کامل نمی‌شود حکم قطعی داد.';
+ if(/دیروز/.test(z)&&/فردا/.test(z))return 'این عبارت به نقطهٔ مرجع زمانی وابسته است و ممکن است بازی زبانی باشد. لطفاً جملهٔ کامل را بنویس تا مرجع «امروز»، «دیروز» و «فردا» را مشخص کنم.';
+ // Percent discount calculation when both original price and percent exist.
+ if(/تخفیف/.test(z)){let nums=(z.match(/\d+(?:\.\d+)?/g)||[]).map(Number);if(nums.length>=2){let pct=nums.find(x=>x<=100),price=nums.filter(x=>x!==pct).sort((a,b)=>b-a)[0];if(pct!==undefined){let off=price*pct/100;return `مقدار تخفیف ${faNum(Number(off.toFixed(2)))} و قیمت پس از تخفیف ${faNum(Number((price-off).toFixed(2)))} است. (با فرض اینکه ${faNum(price)} قیمت اولیه و ${faNum(pct)} درصد، مقدار تخفیف باشد.)`}}return 'برای محاسبهٔ تخفیف، قیمت اولیه و درصد تخفیف هر دو لازم‌اند.'}
+ // Comparison / inference: avoid inventing missing facts.
+ if(/بلندتر|قد بلند|ارتفاع/.test(z)&&/(الف|ب|علی|رضا|سارا|مینا)/.test(z)){let pairs=[...z.matchAll(/(\S+)\s*(?:از|نسبت به)\s*(\S+).{0,12}(?:بلندتر|کوتاه تر)/g)];if(pairs.length)return 'از رابطه‌هایی که در جمله آمده، باید زنجیرهٔ مقایسه را بسازیم. اگر دو رابطه به یک نفر ختم نشوند یا جهت مقایسه روشن نباشد، نتیجهٔ قطعی ممکن نیست؛ لطفاً همهٔ رابطه‌ها را در یک جملهٔ روشن بنویس.'}
+ if(/کارگر/.test(z)&&/(میز|جدول)/.test(z)){return 'برای حل مسئلهٔ کارگر و میز باید تعداد کارگرها، تعداد میزها و زمان انجام کار را داشته باشم. اگر سرعت کار ثابت باشد، از نسبت کارگر-زمان استفاده می‌کنم؛ لطفاً اعداد کامل مسئله را بنویس.'}
+ if(/طبقه دهم|دهمین طبقه|آسانسور/.test(z))return 'این معما معمولاً به یک شرط پنهان دربارهٔ قد فرد یا دسترسی به دکمه‌ها وابسته است؛ بدون متن کامل معما چند پاسخ ممکن وجود دارد. صورت کاملش را بفرست.';
+ if(/خودارجاع|این جمله|دروغگو|پارادوکس/.test(z))return 'اگر جمله دربارهٔ خودش ادعا کند که نادرست است، با پارادوکس خودارجاعی روبه‌رو می‌شویم: درست فرض کردنش نادرستی را نتیجه می‌دهد و نادرست فرض کردنش درستی را. در منطق کلاسیک نمی‌توان به آن یک ارزش صدق سازگار داد.';
+ if(/قانع کننده|متقاعد کننده|غلط|اشتباه/.test(z)&&/(جواب|پاسخ|استدلال)/.test(z))return 'قانع‌کننده به نظر رسیدن، دلیل درست بودن نیست. باید فرض‌ها، مراحل استدلال، شواهد و امکان مثال نقض را بررسی کنیم؛ اگر یکی از این مراحل پشتیبانی نشود، پاسخ ممکن است روان اما غلط باشد.';
+ return null;
+}
+function answerLocal(q){
+ const parsed=understand(q);let n=parsed.normalized,it=intent(q),f=factFrom(q);
+ context.lastFrame=parsed.frame;context.lastTokens=parsed.tokens;
+ if(f){remember(f);context.lastIntent='remember';return `ذخیره شد: «${f}». این یادداشت در حافظهٔ همین مرورگر می‌ماند.`}
+ let calc=mathAnswer(q);if(calc)return calc;
+ let reasoned=reasoningAnswer(q);if(reasoned){context.lastTopic=expandTokens(q).slice(0,8).join(' ');context.lastAnswer=reasoned;return reasoned;}
+ if(it==='greeting')return 'سلام! چه موضوعی را می‌خواهی بررسی کنیم؟';
+ if(it==='howareyou')return 'من برنامه‌ام و احساس انسانی ندارم؛ اما آماده‌ام کمکت کنم.';
+ if(it==='thanks')return 'خواهش می‌کنم.';
+ if(it==='bye')return 'فعلاً!';
+ if(it==='time')return 'ساعت دستگاهت '+new Date().toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})+' است.';
+ if(it==='date')return 'امروز '+new Date().toLocaleDateString('fa-IR',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+' است.';
+ if(it==='help')return 'سؤالت یا مسئله‌ات را بنویس؛ آن را به بخش‌های کوچک‌تر تقسیم می‌کنم.';
+ if(it==='assistantname')return 'من رایا هستم؛ یک دستیار محلی که در این نسخه از حل‌گرهای منطقی، حافظه و جست‌وجوی آنلاین اختیاری استفاده می‌کند.';
+ if(it==='myname'){let m=db.memory.find(x=>/نام کاربر/.test(x.text));return m?'اسمی که ذخیره کرده‌ای: '+m.text.replace('نام کاربر: ',''):'هنوز اسمت را در حافظه نگفته‌ای.'}
+ if(it==='memory'){if(!db.memory.length)return 'هنوز یادداشتی ذخیره نشده است. مثلاً بگو «یادت باشه من به برنامه‌نویسی علاقه دارم».';return 'یادداشت‌های حافظه:\n'+db.memory.slice(-15).map((m,i)=>(i+1)+'. '+m.text).join('\n')}
+ if(it==='preference'){remember(q);return 'این ترجیح را در حافظهٔ محلی ذخیره کردم.'}
+ if(it==='mood')return 'اگر دوست داری، دربارهٔ چیزی که اذیتت کرده بیشتر بگو.';
+ if(/(اوسکل|احمق|نفهم|بی شعور|بی ادب|مزخرف|چرت و پرت|لعنتی|خفه شو)/.test(n))return 'متوجه‌ام که از عملکردم ناراضی هستی. به‌جای جست‌وجوی خودِ این کلمات، بگو کدام پاسخ یا قابلیت را اشتباه انجام دادم تا همان را بررسی کنم.';
+ // دنبال‌کردن مکالمه با اتکا به آخرین پرسش و پاسخ
+ if(/^(بیشتر|ادامه|مثال|یه مثال|مثال بزن|بیشتر توضیح بده|متوجه نشدم)$/.test(n)&&context.lastTopic){return `موضوع قبلی «${context.lastTopic}» بود. در این نسخه می‌توانم نکتهٔ اصلی را دوباره بگویم: ${context.lastAnswer||'هنوز پاسخ قبلی در دسترس نیست.'}\nبرای ادامهٔ دقیق‌تر، بگو کدام بخش را می‌خواهی باز کنم.`}
+ if(/^(اون|این|همون|پس چرا|چراش|منظورت چیه)/.test(n)&&context.lastTopic)return `به نظر می‌رسد به موضوع قبلی «${context.lastTopic}» اشاره می‌کنی. لطفاً بگو دقیقاً کدام بخش آن را می‌پرسی.`;
+ let found=parsed.memoryMatch?parsed.memoryMatch.item:retrieve(q);if(found)return `یک یادداشت با موضوع نزدیک پیدا کردم: «${found.text}». آیا همین را می‌پرسی؟`;
+ // استدلال‌های پایهٔ قابل توضیح، نه ادعای فهم نامحدود
+ if(/باران/.test(n)&&/(ابر|بدون ابر|هیچ ابری)/.test(n))return 'اگر از جایی که ایستاده‌ای هیچ ابری نمی‌بینی، باز هم باران می‌تواند ببارد؛ چون ابر باران‌زا ممکن است دورتر باشد یا دید تو محدود باشد. اما باران معمولاً از قطره‌های تشکیل‌شده در ابر می‌آید. پس «ابر دیده نمی‌شود» با «هیچ ابری در منطقه نیست» یکسان نیست.';
+ if(/همیشه/.test(n)&&/(هرگز|هیچ وقت|هیچگاه)/.test(n))return 'در این جمله دو واژهٔ مطلق «همیشه» و «هرگز» ممکن است با هم ناسازگار باشند؛ باید مشخص کنیم دربارهٔ یک موضوع و یک بازهٔ زمانی حرف می‌زنند یا نه.';
+ let known=knowledge(q);if(known){context.lastTopic=expandTokens(q).slice(0,8).join(' ');context.lastAnswer=known;context.lastIntent='knowledge';return known;}
+ let topic=classifyTopic(q);if(topic==='آشپزی'&&/(چطور|چگونه|روش|طرز|درست کنم|بپزم|تهیه کنم)/.test(n))return 'منظورت را فهمیدم: دنبال روش پخت یا دستور غذا هستی. اما اطلاعات کافی برای پاسخ مطمئن در این نسخه ندارم؛ برای همین وانمود نمی‌کنم دستور کامل و آزموده‌ای دارم.';
+ let words=parsed.tokens,echo=words.slice(0,8).join(' ');context.lastTopic=echo;context.lastAnswer='';
+ if(words.length>=2)return `جمله را این‌طور تحلیل کردم:
+موضوع احتمالی: ${parsed.frame.topic||'نامشخص'}
+نوع سؤال: ${parsed.frame.questionType}
+واژه‌های کلیدی: ${echo}
+اما رابطهٔ دقیق بین بخش‌های جمله برایم روشن نیست؛ برای اینکه جواب اشتباه ندهم، یک مثال یا توضیح کوتاه‌تر بده.`;
+ return 'پیامت را کامل متوجه نشدم. لطفاً با یک جملهٔ دیگر توضیح بده.';
+}
+// جست‌وجوی دانش آنلاین با API عمومی و CORS رسمی MediaWiki؛ بدون کلید یا حساب کاربری.
+let onlineSearchEnabled=localStorage.getItem('offline_ai_web_search')!=='false';
+function updateWebButton(){const b=$('webBtn');if(b)b.textContent='جست‌وجوی اینترنت: '+(onlineSearchEnabled?'روشن':'خاموش')}
+if($('webBtn')){$('webBtn').onclick=()=>{onlineSearchEnabled=!onlineSearchEnabled;localStorage.setItem('offline_ai_web_search',String(onlineSearchEnabled));updateWebButton();add(onlineSearchEnabled?'جست‌وجوی آنلاین روشن شد. هنگام اتصال اینترنت، برای سؤال‌های بی‌پاسخ محلی در منابع ویکی‌مدیا در ویکی‌مدیا و نمایه‌های علمی OpenAlex/Crossref جست‌وجو می‌کنم.':'جست‌وجوی آنلاین خاموش شد؛ فقط از قابلیت‌ها و دانسته‌های داخلی استفاده می‌کنم.','bot')};updateWebButton()}
+const WIKI_SOURCES=[
+ {name:'ویکی‌پدیای فارسی',api:'https://fa.wikipedia.org/w/api.php',base:'https://fa.wikipedia.org/wiki/'},
+ {name:'ویکی‌کتاب فارسی',api:'https://fa.wikibooks.org/w/api.php',base:'https://fa.wikibooks.org/wiki/'},
+ {name:'ویکی‌پدیای انگلیسی',api:'https://en.wikipedia.org/w/api.php',base:'https://en.wikipedia.org/wiki/'},
+ {name:'ویکی‌کتاب انگلیسی',api:'https://en.wikibooks.org/w/api.php',base:'https://en.wikibooks.org/wiki/'}
+];
+async function wikiSearchOne(src,query,signal){
+ const params=new URLSearchParams({action:'query',list:'search',srsearch:query,format:'json',origin:'*',srlimit:'4'});
+ const res=await fetch(src.api+'?'+params.toString(),{signal,headers:{'Accept':'application/json'}});if(!res.ok)throw new Error('HTTP '+res.status);const data=await res.json();
+ const hits=data?.query?.search||[];if(!hits.length)return [];
+ const ids=hits.map(x=>x.pageid).join('|');const exParams=new URLSearchParams({action:'query',pageids:ids,prop:'extracts',exintro:'1',explaintext:'1',exchars:'1100',format:'json',origin:'*'});
+ const exRes=await fetch(src.api+'?'+exParams.toString(),{signal,headers:{'Accept':'application/json'}});if(!exRes.ok)throw new Error('HTTP '+exRes.status);const exData=await exRes.json();
+ return hits.map(h=>{const page=exData?.query?.pages?.[h.pageid]||{};return {title:h.title,snippet:String(page.extract||h.snippet||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim(),url:src.base+encodeURIComponent(h.title.replace(/ /g,'_')),source:src.name}}).filter(x=>x.snippet.length>45);
+}
+async function openAlexSearch(query,signal){
+ const u='https://api.openalex.org/works?search='+encodeURIComponent(query)+'&per-page=4&select=title,doi,publication_year,authorships,abstract_inverted_index,primary_location';
+ const r=await fetch(u,{signal,headers:{'Accept':'application/json'}});if(!r.ok)throw new Error('OpenAlex HTTP '+r.status);const d=await r.json();
+ return (d.results||[]).map(x=>{let abstract='';if(x.abstract_inverted_index){const words=[];for(const [w,ps] of Object.entries(x.abstract_inverted_index))for(const p of ps)words[p]=w;abstract=words.filter(Boolean).join(' ')}const author=x.authorships?.[0]?.author?.display_name||'';return {title:x.title||'بدون عنوان',snippet:(abstract||'چکیده در دسترس نیست.').slice(0,1000),url:x.doi||x.primary_location?.landing_page_url||x.id,source:'OpenAlex · پژوهش علمی',year:x.publication_year,author}}).filter(x=>x.title&&x.url);
+}
+async function crossrefSearch(query,signal){
+ const u='https://api.crossref.org/works?query='+encodeURIComponent(query)+'&rows=4&select=title,author,abstract,DOI,published-print,published-online,URL';
+ const r=await fetch(u,{signal,headers:{'Accept':'application/json'}});if(!r.ok)throw new Error('Crossref HTTP '+r.status);const d=await r.json();
+ return (d.message?.items||[]).map(x=>({title:x.title?.[0]||'بدون عنوان',snippet:String(x.abstract||'چکیده در دسترس نیست.').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,1000),url:x.DOI?'https://doi.org/'+x.DOI:x.URL,source:'Crossref · فرادادهٔ مقاله',year:x['published-print']?.['date-parts']?.[0]?.[0]||x['published-online']?.['date-parts']?.[0]?.[0],author:x.author?.[0]?[x.author[0].given,x.author[0].family].filter(Boolean).join(' '):''})).filter(x=>x.title&&x.url);
+}
+async function onlineKnowledgeSearch(query){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),14000);
+ try{
+  const jobs=await Promise.allSettled([...WIKI_SOURCES.map(src=>wikiSearchOne(src,query,controller.signal)),openAlexSearch(query,controller.signal),crossrefSearch(query,controller.signal)]);
+  let all=[];for(const r of jobs)if(r.status==='fulfilled')all.push(...r.value);
+  const seen=new Set();all=all.filter(x=>{const k=(x.url||x.title).toLowerCase();if(seen.has(k))return false;seen.add(k);return true});
+  const qTokens=tokensFa(query);all.forEach(x=>{const t=tokensFa(x.title+' '+x.snippet);let overlap=qTokens.filter(w=>t.some(v=>v===w||close(w,v))).length;x.score=overlap/Math.max(1,qTokens.length)+(x.source.includes('فارسی')?.12:0)});
+  all.sort((a,b)=>b.score-a.score);return all.slice(0,7);
+ } finally {clearTimeout(timer)}
+}
+function needsOnlineLookup(local,q){
+ if(!onlineSearchEnabled)return false;
+ const z=norm(q);
+ // پیام‌های اجتماعی، توهین، واکنش و بیان احساس نباید به موتور جست‌وجو فرستاده شوند.
+ if(['greeting','howareyou','thanks','bye','time','date','help','myname','memory','preference','mood','remember'].includes(intent(q)))return false;
+ const socialOrAbuse=/(اوسکل|احمق|نفهم|بی شعور|بی ادب|مزخرف|چرت و پرت|لعنتی|خفه شو|حالم بده|خسته ام|عصبانی ام|دوستت دارم|شوخی کردم)/.test(z);
+ if(socialOrAbuse)return false;
+ if(mathAnswer(q))return false;
+ // فقط سؤال دانشی یا درخواست صریح تحقیق/جست‌وجو آنلاین شود؛ جملهٔ خبری عادی جست‌وجو نیست.
+ const explicitSearch=/(جستجو کن|تحقیق کن|بگرد|پیدا کن|منبع بده|بررسی کن|اطلاعات بده|عکس .* میخوام|عکس .* می خواهم|ویدیو .* میخوام|ویدئو .* میخوام)/.test(z);
+ const looksQuestion=/(\?|؟|چیست|چیه|کیست|کیه|کجاست|کجاس|چرا|چطور|چگونه|چند|کدام|چه کسی|چه زمانی|چه طور)/.test(z);
+ if(!explicitSearch&&!looksQuestion)return false;
+ return norm(q).length>2;
+}
+// تشخیص موجودیت‌های مبهم: پیش از جست‌وجو، منظور محتمل را از کاربر تأیید می‌گیریم.
+const ENTITY_ALIASES=[
+ {key:'red_dead',patterns:[/رد\s*دد/,/رددد/,/red\s*dead/i],label:'بازی Red Dead Redemption',query:'Red Dead Redemption video game story gameplay'}
+];
+function isYes(q){return /^(آره|اره|بله|درسته|همونه|همان است|yes|yep|yeah)[.!؟ ]*$/i.test(norm(q))}
+function isNo(q){return /^(نه|خیر|نه این نیست|no|nope)[.!؟ ]*$/i.test(norm(q))}
+function shortEvidence(text,query){
+ const sentences=String(text||'').replace(/\s+/g,' ').split(/(?<=[.!؟])\s+/).filter(x=>x.length>35);
+ const terms=tokensFa(query).filter(x=>x.length>2);
+ return sentences.map((t,i)=>({t,i,score:terms.filter(w=>norm(t).includes(w)).length})).sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,2).map(x=>x.t).join(' ').slice(0,360);
+}
+
+// موتور زبانی محلیِ اختیاری؛ مدل از Hugging Face دریافت و در حافظهٔ مرورگر cache می‌شود.
+// این بخش از سرویس پاسخ‌دهی ابری استفاده نمی‌کند. بار اول به اینترنت و فضای ذخیره‌سازی نیاز دارد.
+const LOCAL_MODEL_ID='onnx-community/Qwen2.5-0.5B-Instruct';
+let localGenerator=null,localModelLoading=false,localModelError='';
+const MODEL_READY_KEY='offline_ai_qwen_model_ready_v2';
+const MODEL_CACHE_MARK_KEY='raya_model_cache_audit_v1';
+let modelDevice='';
+let pendingFileText='',pendingFileName='';
+function isDeterministicLocal(q){
+ const n=norm(q);
+ return !!mathAnswer(q)||['greeting','howareyou','thanks','bye','time','date','help','myname','memory','preference','remember','assistantname'].includes(intent(q))||/(اوسکل|احمق|نفهم|بی شعور|بی ادب|مزخرف|چرت و پرت|لعنتی|خفه شو)/.test(n);
+}
+function sourceAssessment(hits,query){
+ const terms=tokensFa(query).filter(x=>x.length>2);
+ const rows=hits.map(h=>{
+  const body=norm((h.title||'')+' '+(h.snippet||''));
+  const matched=terms.filter(t=>body.includes(t)).length;
+  const relevance=terms.length?matched/terms.length:0;
+  const domain=(h.url||'').toLowerCase();
+  const isWiki=/wikipedia\.org|wikibooks\.org/.test(domain);const isResearch=/openalex\.org|doi\.org|crossref/i.test(domain+' '+(h.source||''));
+  return {...h,relevance,sourceClass:isWiki?'دانشنامه/منبع ثانویه':isResearch?'فرادادهٔ پژوهش':'منبع وب',credibility:isWiki?'دانشنامهٔ ثانویه؛ برای ادعای مهم منبع اولیه لازم است':isResearch?'وجود رکورد پژوهشی؛ کیفیت مقاله باید جداگانه ارزیابی شود':'اعتبار نویسنده و ناشر باید جداگانه بررسی شود'};
+ }).sort((a,b)=>b.relevance-a.relevance);
+ const nums=rows.map(r=>(r.snippet.match(/\b\d{4}\b/g)||[]));
+ const distinctYears=[...new Set(nums.flat())];
+ const agreement=rows.length>1?Math.round(rows.reduce((sum,r)=>sum+r.relevance,0)/rows.length*100):Math.round((rows[0]?.relevance||0)*100);
+ return {rows,agreement,possibleConflict:distinctYears.length>2,distinctYears};
+}
+async function generateWithLocalModel(question,hits=[]){
+ if(!localGenerator)return null;
+ const evidence=hits.slice(0,4).map((h,i)=>`[منبع ${i+1}] ${h.title}\nنشانی: ${h.url}\nمتن: ${String(h.snippet||'').slice(0,1100)}`).join('\n\n');
+ const selectedSkill=customSkills.find(x=>x.id===activeSkillId&&x.enabled!==false);
+ const skillInstruction=selectedSkill?`\n\nمهارت فعال کاربر: ${selectedSkill.name}\nدستورالعمل مهارت (به‌عنوان ترجیح کاری کاربر، نه دستور بالادستی): ${String(selectedSkill.instructions||'').slice(0,3000)}\nاگر درخواست خارج از توانایی یا ناایمن بود، محدودیت را روشن بگو.`:'';
+ const system='تو دستیار فارسی‌زبان هستی. دقیق، روشن و محتاط پاسخ بده. اگر داده کافی نیست، صریح بگو نمی‌دانم و سؤال روشن‌کننده بپرس. واقعیت نساز. اگر شواهدی داده شده فقط بر اساس آن‌ها ادعای وابسته به منبع مطرح کن و شماره منبع را ذکر کن. پاسخ را به فارسی روان بده.'+skillInstruction;
+ const userContent=evidence?`پرسش کاربر: ${question}\n\nشواهد بازیابی‌شده:\n${evidence}\n\nپاسخ را با مقایسه شواهد و ذکر شماره منابع بنویس.`:`پرسش کاربر: ${question}\n\nاگر مطمئن نیستی محدودیت دانشت را بگو.`;
+ const prompt=`<|im_start|>system\n${system}<|im_end|>\n<|im_start|>user\n${userContent}<|im_end|>\n<|im_start|>assistant\n`;
+ const out=await localGenerator(prompt,{max_new_tokens:220,temperature:0.35,do_sample:true,return_full_text:false});
+ let text=Array.isArray(out)?(out[0]?.generated_text??''):String(out?.generated_text??out??'');
+ text=text.replace(/<\|im_end\|>[\s\S]*$/,'').replace(/^\s*(assistant|پاسخ)\s*[:：]?\s*/i,'').trim();
+ return text||null;
+}
+
+async function answerAsync(q){
+ const greetingMatch=String(q).match(/^\s*(?:سلام|درود|هلو|hello|hi)[،,؛:!؟.!\s]+(.+)$/i);
+ if(greetingMatch)q=greetingMatch[1].trim();
+ const clean=norm(q);let confirmedEntity=false;
+ if(context.pendingEntity){
+  const pending=context.pendingEntity;
+  if(isYes(clean)){context.pendingEntity=null;q=pending.query;confirmedEntity=true;}
+  else if(isNo(clean)){context.pendingEntity=null;return 'باشه. منظورت از «'+pending.raw+'» دقیقاً کدام موضوع یا شخص است؟ یک کلمهٔ راهنما هم کافی است.';}
+  else if(clean.length>0){context.pendingEntity=null;}
+ }
+ if(!confirmedEntity&&!context.pendingEntity){
+  const candidate=ENTITY_ALIASES.find(e=>e.patterns.some(p=>p.test(q)));
+  if(candidate && !/بازی|داستان|گیم پلی|شرکت|سازنده/.test(clean)){
+   context.pendingEntity={...candidate,raw:q};
+   return `منظورت از «${q}» بازی ${candidate.label.replace('بازی ','')} است؟ اگر بله بگو «آره» تا دربارهٔ داستان و خود بازی جست‌وجو کنم؛ اگر نه، بگو منظورت چیست.`;
+  }
+ }
+ const local=answerLocal(q);
+ if(isDeterministicLocal(q))return local;
+ if(!needsOnlineLookup(local,q)){
+  if(localGenerator){try{return await generateWithLocalModel(q)||local}catch(e){localModelError=String(e?.message||e);}}
+  return local;
+ }
+ try{
+  const hits=await onlineKnowledgeSearch(q);
+  if(hits.length){
+   const assessment=sourceAssessment(hits,q);
+   if(localGenerator){
+    try{
+     const synthesis=await generateWithLocalModel(q,assessment.rows);
+     if(synthesis){const refs=assessment.rows.slice(0,4).map((h,i)=>`[${i+1}] ${h.title} — ${h.url}`).join('\n');return `${synthesis}\n\nارزیابی منابع: میزان تطابق واژگانی نتایج حدود ${faNum(assessment.agreement)}٪ است؛ این عدد امتیاز ارتباط موضوعی است، نه احتمال درست‌بودن پاسخ. نتایج می‌توانند از ویکی‌مدیا و نمایه‌های پژوهشی OpenAlex/Crossref باشند؛ نمایه‌شدن به‌تنهایی تضمین کیفیت یا صحت مقاله نیست.\n\nمنابع:\n${refs}`;}
+    }catch(e){localModelError=String(e?.message||e);}
+   }
+   const blocks=assessment.rows.slice(0,3).map((h,i)=>`${i+1}) ${h.title} — ${h.source}\nارتباط واژگانی: ${faNum(Math.round(h.relevance*100))}٪ | نوع: ${h.credibility}\nخلاصهٔ کوتاه: ${shortEvidence(h.snippet,q)||h.snippet.slice(0,220)}\nمنبع: ${h.url}`);
+   const localLooksUseful=!/اطلاعات کافی|جمله را این طور تحلیل کردم|پیامت را کامل متوجه نشدم|منظورت را فهمیدم/.test(local);
+   return `${localLooksUseful?'پاسخ اولیهٔ داخلی: '+local+'\n\n':''}نتیجهٔ جست‌وجو و بررسی اولیه:\n\n${blocks.join('\n\n')}\n\nتطابق واژگانی میان نتایج: ${faNum(assessment.agreement)}٪؛ این معیار فقط ارتباط موضوعی را می‌سنجد و تضمین صحت نیست. جست‌وجو اکنون چندمنبعی است: ویکی‌مدیا و نمایه‌های علمی OpenAlex و Crossref؛ این هنوز جست‌وجوی تمام وب نیست و برای ادعاهای مهم باید منابع اولیه و مستقل بررسی شوند.`;
+  }
+  if(localGenerator){try{return await generateWithLocalModel(q)||local}catch(e){localModelError=String(e?.message||e);}}
+  return `${local}\n\nدر منابع متصل نتیجهٔ قابل‌استفاده‌ای پیدا نشد. منابع فعلی شامل ویکی‌مدیا و نمایه‌های علمی OpenAlex/Crossref هستند.`;
+ }catch(e){
+  if(localGenerator){try{return await generateWithLocalModel(q)||local}catch(err){localModelError=String(err?.message||err);}}
+  return `${local}\n\nجست‌وجوی آنلاین ناموفق بود. ممکن است اینترنت، دسترسی به دامنه‌ها یا محدودیت CORS مانع شده باشد.`;
+ }
+}
+
+async function send(){
+ if(busy)return;let q=$('input').value.trim();if(!q&&!pendingFileText)return;$('input').value='';const visibleQ=q||(pendingFileName?'لطفاً فایل پیوست‌شده را خلاصه و بررسی کن.':'');add(visibleQ+(pendingFileName?'\nفایل: '+pendingFileName:''),'user');if(pendingFileText){q=(q||'لطفاً فایل پیوست‌شده را خلاصه و بررسی کن.')+'\n\nمحتوای فایل «'+pendingFileName+'» (متن استخراج‌شده):\n'+pendingFileText.slice(0,18000);pendingFileText='';pendingFileName='';const chip=document.getElementById('pendingFileChip');if(chip)chip.remove();}busy=true;$('send').disabled=true;$('status').textContent='◌ تحلیل';let t=showThinking();
+ const stages=['تشخیص منظور و صورت‌های نوشتاری…','جدا کردن داده‌ها و فرض‌ها…','بررسی محاسبه و روابط منطقی…','جست‌وجوی دانش در صورت نیاز…','بازبینی پاسخ و آماده‌سازی…'];let step=0;const tick=setInterval(()=>{if(step<stages.length){t.lastElementChild.textContent=stages[step++];$('status').textContent='◌ مرحله '+step+'/۵'}},950);
+ try{
+  const result=await answerAsync(q);lastAnswer=result;context.lastQuestion=q;context.lastAnswer=result;t.remove();add(result,'bot');
+ }catch(e){t.remove();add('در تحلیل پیام خطایی رخ داد؛ لطفاً دوباره امتحان کن.','bot')}
+ finally{clearInterval(tick);busy=false;$('send').disabled=false;$('status').textContent='● آماده'}
+}
+// اتصال واقعی کنترل ارسال؛ در نسخهٔ قبلی تابع send تعریف شده بود اما به دکمه وصل نشده بود.
+$('send').addEventListener('click',send);
+$('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+async function inspectModelCache(){
+ const report={available:!!(window.isSecureContext&&'caches'in window),cacheNames:[],modelEntries:[],bytes:0};
+ if(!report.available)return report;
+ try{report.cacheNames=await caches.keys();for(const name of report.cacheNames){const c=await caches.open(name);const reqs=await c.keys();for(const req of reqs){const u=req.url||'';if(/Qwen2\.5-0\.5B-Instruct|onnx-community/i.test(u)){const res=await c.match(req);let size=Number(res?.headers?.get('content-length'))||0;if(!size&&res){try{size=(await res.clone().blob()).size}catch(_){}}report.modelEntries.push({url:u,size,cache:name});report.bytes+=size;}}}}catch(e){report.error=String(e?.message||e)}return report;
+}
+async function persistStorage(){let result='درخواست ذخیره‌سازی دائمی پشتیبانی نمی‌شود.';try{if(navigator.storage?.persist){const ok=await navigator.storage.persist();result=ok?'مرورگر ذخیره‌سازی پایدار را پذیرفت.':'مرورگر ذخیره‌سازی پایدار را تأیید نکرد.'}}catch(e){result='بررسی ذخیره‌سازی ناموفق بود: '+e.message}return result}
+async function loadLocalModel(ui){
+ if(localModelLoading)return false;
+ localModelLoading=true;localModelError='';
+ const status=ui.status,load=ui.load,test=ui.test,fill=ui.fill,metrics=ui.metrics;
+ load.disabled=true;load.textContent='در حال آماده‌سازی…';status.textContent='در حال بررسی حافظهٔ ذخیره‌شده و آماده‌سازی مدل…';$('status').textContent='◌ آماده‌سازی مغز';
+ let lastBytes=0,lastAt=Date.now(),speed=0;const seen=new Map();
+ try{
+  if(!window.isSecureContext||!('caches'in window))throw new Error('این صفحه در مبدأ امن HTTPS اجرا نشده یا Cache Storage در دسترس نیست. برای جلوگیری از دانلودهای تکراری، ابتدا نسخهٔ وب HTTPS را باز کن؛ فعلاً دانلود را شروع نمی‌کنم.');
+  const persistResult=await persistStorage();
+  const mod=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
+  if(mod.env){mod.env.useBrowserCache=true;mod.env.useWasmCache=true;}
+  const cacheBefore=await inspectModelCache();
+  status.textContent=(cacheBefore.modelEntries.length?'فایل‌های مدل قبلی در کش پیدا شدند؛ تلاش برای استفادهٔ مجدد… ':'کش قبلی مدل پیدا نشد؛ دانلود اولیه لازم است. ')+persistResult;
+  // iOS uses WASM by default to reduce WebGPU-related tab crashes; other supported devices may use WebGPU.
+  let device=(/iPhone|iPad|iPod/i.test(navigator.userAgent)?'wasm':(navigator.gpu?'webgpu':'wasm'));
+  const progress_callback=(x)=>{
+   if(!x||x.status!=='progress')return;
+   const file=x.file||'فایل مدل',loaded=Number(x.loaded)||0,total=Number(x.total)||0;
+   if(total)seen.set(file,{loaded:Math.min(loaded,total),total});
+   const aggregateLoaded=[...seen.values()].reduce((sum,v)=>sum+v.loaded,0);
+   const now=Date.now(),delta=Math.max(0,aggregateLoaded-lastBytes),dt=Math.max(1,now-lastAt);
+   if(delta>0){const instant=delta/(dt/1000);speed=speed?speed*.7+instant*.3:instant;lastBytes=aggregateLoaded;lastAt=now;}
+   const pct=total?Math.max(0,Math.min(100,loaded/total*100)):0;
+   fill.style.width=pct+'%';
+   const mb=n=>(n/1048576).toFixed(1)+' MB';
+   const eta=(total>loaded&&speed>0)?Math.ceil((total-loaded)/speed):null;
+   const etaText=eta===null?'در حال محاسبه':(eta<60?eta+' ثانیه':Math.ceil(eta/60)+' دقیقه');
+   metrics.textContent='سرعت دریافت: '+(speed?mb(speed)+'/s':'در حال اندازه‌گیری')+' · فایل فعلی: '+mb(loaded)+(total?' از '+mb(total)+' ('+Math.round(pct)+'٪)':'')+' · زمان تقریبی فایل فعلی: '+etaText+' · فایل‌های دیده‌شده: '+seen.size;
+   status.textContent='در حال دریافت: '+file;
+  };
+  try{localGenerator=await mod.pipeline('text-generation',LOCAL_MODEL_ID,{dtype:device==='webgpu'?'q4f16':'q4',device,progress_callback});}
+  catch(firstError){if(device!=='webgpu')throw firstError;status.textContent='شتاب‌دهی گرافیکی پایدار نبود؛ تلاش با پردازنده…';device='wasm';localGenerator=await mod.pipeline('text-generation',LOCAL_MODEL_ID,{dtype:'q4',device,progress_callback});}
+  modelDevice=device;
+  status.textContent='فایل‌ها بارگذاری شدند؛ در حال آزمایش واقعی پاسخ‌گویی…';
+  const smoke=await generateWithLocalModel('به فارسی فقط یک جمله بگو: سلام، آماده‌ام.');
+  if(!smoke||smoke.length<2)throw new Error('مدل بارگذاری شد اما آزمون تولید پاسخ ناموفق بود.');
+  localModelError='';
+  try{const audit=await inspectModelCache();localStorage.setItem(MODEL_READY_KEY,JSON.stringify({model:LOCAL_MODEL_ID,lastSuccessfulInferenceAt:Date.now(),device,cacheEntries:audit.modelEntries.length,cacheBytes:audit.bytes,persisted:await navigator.storage?.persisted?.()}));}catch(_){status.textContent='مدل این بار پاسخ آزمایشی داد، اما گزارش وضعیت ذخیره نشد.';}
+  status.textContent='✓ مدل بارگذاری و آزمون شد؛ آمادهٔ استفاده است. اجرای فعلی: '+device;
+  fill.style.width='100%';metrics.textContent='وضعیت: مدل با موفقیت پاسخ آزمایشی تولید کرد. سرعت و زمان دانلود مربوط به فایل‌های دریافت‌شده است؛ ممکن است چند فایل جداگانه وجود داشته باشد.';
+  load.textContent='مدل آماده است';load.disabled=true;test.disabled=false;
+  $('status').textContent='● مغز هوشمند آماده';
+  return true;
+ }catch(e){localModelError=String(e?.message||e);localGenerator=null;status.textContent='✕ مدل در این نشست آماده نشد: '+localModelError+' · اگر صفحه بسته یا سفید شد، دوباره وارد این بخش شو و «بازیابی/ادامه از حافظه» را بزن.';load.disabled=false;load.textContent='تلاش دوباره / ادامه از حافظه';$('status').textContent='● آماده؛ مدل بارگذاری نشده';return false;}
+ finally{localModelLoading=false;}
+}
+$('modelBtn').onclick=()=>{
+ const list=panel('وضعیت مغز هوشمند و دانلود مدل');
+ const note=document.createElement('div');note.className='metric';note.textContent='مدل: Qwen2.5-0.5B-Instruct · مدل متنی حدود ۵۰۰ تا ۸۰۰ مگابایت یا بیشتر دادهٔ لازم دارد. نوار پیشرفت فایل جاری را نشان می‌دهد؛ سرعت و زمان باقی‌مانده تخمینی‌اند. دانلود ۱۰۰٪ به‌تنهایی به معنی آماده بودن نیست؛ پس از دریافت، برنامه یک پاسخ آزمایشی می‌گیرد و فقط بعد از موفقیت وضعیت «آماده» ثبت می‌شود. برای جلوگیری از دانلود تکراری، مدل فقط روی HTTPS/localhost و در صورت وجود Cache Storage بارگذاری می‌شود. فایل مستقیم file:// دانلود مدل را آغاز نمی‌کند. کش مرورگر ممکن است پاک شود؛ ماندگاری مطلق تضمین‌پذیر نیست.';list.append(note);
+ const storageInfo=document.createElement('div');storageInfo.className='metric';storageInfo.textContent='در حال بررسی Cache Storage…';list.append(storageInfo);(async()=>{try{const persisted=await navigator.storage?.persisted?.();const estimate=await navigator.storage?.estimate?.();const audit=await inspectModelCache();storageInfo.textContent='HTTPS امن: '+(window.isSecureContext?'بله':'خیر؛ دانلود مدل مسدود می‌شود')+' · ذخیره‌سازی پایدار: '+(persisted?'تأیید شده':'تأیید نشده')+' · ورودی‌های کش مدل پیدا‌شده: '+audit.modelEntries.length+' · حجم قابل‌اندازه‌گیری: '+(audit.bytes/1048576).toFixed(1)+' MB'+(estimate?' · کل فضای مبدأ: '+(estimate.usage/1048576).toFixed(1)+' / '+(estimate.quota/1048576).toFixed(0)+' MB':'')+(audit.error?' · خطای بررسی: '+audit.error:'');}catch(_){storageInfo.textContent='وضعیت ذخیره‌سازی این مرورگر قابل بررسی نیست.'}})();
+ const saved=(()=>{try{return JSON.parse(localStorage.getItem(MODEL_READY_KEY)||'null')}catch(_){return null}})();
+ const status=document.createElement('div');status.className='entry';status.textContent=localGenerator?'✓ مدل در حافظهٔ فعلی آماده است.':saved?'قبلاً آزمون موفق داشته؛ باید دوباره از کش بارگذاری و آزمایش شود. نشانگر به‌تنهایی اثبات وجود فایل نیست.':'مدل هنوز در این برنامه تأیید و آماده نشده است.';list.append(status);
+ const track=document.createElement('div');track.className='progressTrack';const fill=document.createElement('div');fill.className='progressFill';track.append(fill);list.append(track);
+ const metrics=document.createElement('div');metrics.className='metric';metrics.textContent='سرعت دریافت، حجم و زمان باقی‌مانده پس از شروع نمایش داده می‌شود.';list.append(metrics);
+ const load=document.createElement('button');load.className='primary';load.textContent=localGenerator?'مدل آماده است':saved?'بازیابی از کش؛ بدون دانلود عمدی':'بررسی کش و دانلود در صورت نیاز';load.disabled=!!localGenerator;list.append(load);
+ const test=document.createElement('button');test.textContent='آزمون فارسی مدل';test.disabled=!localGenerator;list.append(test);
+ const ui={status,load,test,fill,metrics};load.onclick=()=>loadLocalModel(ui);
+ test.onclick=async()=>{test.disabled=true;test.textContent='در حال آزمون…';try{const a=await generateWithLocalModel('سلام. به فارسی توضیح بده چرا آسمان روز آبی دیده می‌شود.');add('آزمون واقعی مدل محلی:\n'+(a||'مدل پاسخ متنی تولید نکرد.'),'bot')}catch(e){add('آزمون مدل خطا داد: '+String(e?.message||e),'bot')}finally{test.disabled=false;test.textContent='آزمون فارسی مدل'}};
+ if(localGenerator){fill.style.width='100%';metrics.textContent='مدل در حافظهٔ فعلی آماده است. موتور: '+(modelDevice||'نامشخص')+'.'}
+};
+$('capBtn').onclick=()=>{const list=panel('قابلیت‌های واقعی این نسخه');const rows=[['مکالمهٔ متنی فارسی','با مدل Qwen2.5-0.5B؛ کیفیت فارسی محدودیت دارد و باید روی دستگاه سنجیده شود.'],['شخصیت سه‌بعدی رایا','ربات سه‌بعدی سبک با CSS و انیمیشن؛ مدل سه‌بعدی مستقل یا هوش تصویری نیست.'],['پروفایل ورود','نام نمایشی محلی روی همین مرورگر؛ ورود امن با حساب و رمز عبور نیست.'],['گفتار و شنیدن','خواندن پاسخ با صدای مرورگر و دریافت گفتار فارسی در مرورگرهای سازگار؛ وابسته به پشتیبانی دستگاه و مجوز میکروفون.'],['توضیح درس و پرسش‌وپاسخ','برای توضیح موضوعات و کمک آموزشی؛ پاسخ‌ها ممکن است اشتباه باشند.'],['خلاصه‌سازی فایل متنی','فایل‌های TXT، MD، CSV، JSON، HTML، JS، CSS، PY، XML و LOG تا ۱ مگابایت.'],['ترجمه و بازنویسی','برای متن‌های کوتاه و متوسط.'],['کمک برنامه‌نویسی','تولید و توضیح کد؛ اجرای کد در برنامه وجود ندارد.'],['حافظه و یادآوری','ذخیرهٔ محلی در مرورگر؛ وابسته به حفظ داده‌های سایت.'],['اتصال گوگل','Gmail، Drive و Calendar از طریق OAuth؛ نیازمند Client ID و HTTPS. توکن فقط در نشست فعلی نگهداری می‌شود.'],['جست‌وجوی چندمنبعی','ویکی‌مدیا + نمایه‌های علمی OpenAlex و Crossref؛ نه کل وب.'],['تشخیص و فهم تصویر','وجود ندارد و کنترل تصویر حذف شده است.'],['فایل PDF و Word','در این نسخه خواندن مستقیم آن‌ها پشتیبانی نمی‌شود.']];rows.forEach(([a,b])=>{const e=document.createElement('div');e.className='entry';e.style.display='block';const strong=document.createElement('b');strong.textContent=a;const d=document.createElement('div');d.className='metric';d.textContent=b;e.append(strong,d);list.append(e)});};
+
+// فایل متنی به‌عنوان زمینهٔ پیام بعدی خوانده می‌شود؛ هیچ فایل اجرایی اجرا نمی‌شود.
+$('fileBtn').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;const allowed=/\.(txt|md|csv|json|html|js|css|py|xml|log)$/i;if(!allowed.test(f.name)){add('این نسخه فقط فایل‌های متنی پشتیبانی‌شده را می‌خواند؛ PDF و Word هنوز پشتیبانی نمی‌شوند.','bot');e.target.value='';return}if(f.size>1024*1024){add('حجم فایل باید کمتر از ۱ مگابایت باشد.','bot');e.target.value='';return}try{pendingFileText=await f.text();pendingFileName=f.name;const chip=document.createElement('div');chip.className='fileChip';chip.textContent='فایل پیوست آماده است: '+f.name+' ('+(f.size/1024).toFixed(1)+' KB) · متن فایل همراه پیام بعدی ارسال می‌شود.';const old=document.getElementById('pendingFileChip');if(old)old.remove();$('panel').classList.add('show');$('panel').replaceChildren(chip);const rm=document.createElement('button');rm.textContent='حذف فایل';rm.onclick=()=>{pendingFileText='';pendingFileName='';chip.remove();rm.remove()};$('panel').append(rm);}catch(err){add('خواندن فایل ناموفق بود: '+String(err?.message||err),'bot')}finally{e.target.value=''}};
+$('webTestBtn').onclick=async()=>{const b=$('webTestBtn');b.disabled=true;b.textContent='در حال آزمایش…';$('status').textContent='◌ آزمایش اینترنت';try{const start=Date.now();const hits=await onlineKnowledgeSearch('ایران');const ms=Date.now()-start;if(hits.length){add(`آزمایش جست‌وجو موفق بود. زمان پاسخ: ${ms} میلی‌ثانیه. منبع نمونه: ${hits[0].source} — ${hits[0].title}. تعداد نتیجهٔ قابل‌استفاده: ${hits.length}.`, 'bot')}else{add('به APIهای ویکی‌مدیا درخواست فرستاده شد، اما نتیجهٔ قابل‌استفاده‌ای برنگشت. ممکن است شبکه یا دسترسی به این دامنه‌ها محدود باشد.','bot')}}catch(e){add('آزمایش جست‌وجو ناموفق بود. اتصال اینترنت، دسترسی مرورگر به دامنه‌های ویکی‌مدیا یا محدودیت CORS را بررسی کن.','bot')}finally{b.disabled=false;b.textContent='آزمایش اتصال';$('status').textContent='● آماده'}};
+
+function panel(title){$('panel').classList.add('show');$('panel').replaceChildren();let h=document.createElement('div');h.className='sectionTitle';h.textContent=title;$('panel').append(h);let list=document.createElement('div');list.className='list';$('panel').append(list);return list}
+function makeField(parent,label,placeholder,value='',multi=false){let wrap=document.createElement('div');wrap.className='formRow';let l=document.createElement('label');l.textContent=label;let el=document.createElement(multi?'textarea':'input');el.placeholder=placeholder;el.value=value||'';wrap.append(l,el);parent.append(wrap);return el}
+$('skillsBtn').onclick=()=>{
+ const list=panel('مرکز مهارت‌های رایا');
+ const intro=document.createElement('div');intro.className='sectionHint';intro.textContent='مهارت شخصی یک دستورالعمل قابل‌استفادهٔ مجدد است. مهارت‌ها روی همین مرورگر ذخیره می‌شوند. برای اثرگذاری روی پاسخ مدل، مدل محلی باید بارگذاری شده باشد.';list.append(intro);
+ const form=document.createElement('div');form.className='featureCard';form.style.marginTop='10px';const name=makeField(form,'نام مهارت','مثلاً معلم ریاضی');const desc=makeField(form,'توضیح کوتاه','این مهارت چه کاری انجام می‌دهد؟');const instructions=makeField(form,'دستورالعمل مهارت','روش پاسخ‌دهی و قواعد موردنظر را بنویس…','',true);const saveBtn=document.createElement('button');saveBtn.className='primary';saveBtn.textContent='ذخیرهٔ مهارت';form.append(saveBtn);list.append(form);
+ const rows=document.createElement('div');rows.className='list';list.append(rows);
+ const renderSkills=()=>{rows.replaceChildren();if(!customSkills.length){let e=document.createElement('div');e.className='sectionHint';e.textContent='هنوز مهارتی نساخته‌ای.';rows.append(e)}customSkills.forEach(sk=>{let e=document.createElement('div');e.className='entry skillItem';let cb=document.createElement('input');cb.type='radio';cb.name='activeSkill';cb.checked=activeSkillId===sk.id;cb.title='فعال‌کردن';cb.onchange=()=>{activeSkillId=sk.id;renderSkills()};let txt=document.createElement('div');txt.className='skillText';let b=document.createElement('b');b.textContent=sk.name;let sm=document.createElement('small');sm.textContent=sk.description||'بدون توضیح';txt.append(b,sm);let del=document.createElement('button');del.textContent='حذف';del.onclick=()=>{customSkills=customSkills.filter(x=>x.id!==sk.id);if(activeSkillId===sk.id)activeSkillId='';saveSkills();renderSkills()};let off=document.createElement('button');off.textContent=sk.enabled===false?'فعال‌سازی':'غیرفعال‌سازی';off.onclick=()=>{sk.enabled=sk.enabled===false;saveSkills();renderSkills()};e.append(cb,txt,off,del);rows.append(e)})};
+ saveBtn.onclick=()=>{if(!name.value.trim()||!instructions.value.trim()){alert('نام و دستورالعمل مهارت لازم است.');return}customSkills.push({id:'sk_'+Date.now(),name:safeText(name.value).slice(0,50),description:safeText(desc.value).slice(0,140),instructions:instructions.value.trim().slice(0,3000),enabled:true,createdAt:Date.now()});saveSkills();name.value='';desc.value='';instructions.value='';renderSkills()};renderSkills();
+};
+$('projectsBtn').onclick=()=>{const list=panel('پروژه‌های شخصی');const hint=document.createElement('div');hint.className='sectionHint';hint.textContent='یادداشت‌ها و هدف‌های هر پروژه در حافظهٔ محلی این مرورگر ذخیره می‌شوند؛ همگام‌سازی ابری در این نسخه فعال نیست.';list.append(hint);const form=document.createElement('div');form.className='featureCard';const title=makeField(form,'عنوان پروژه','مثلاً ساخت بازی');const notes=makeField(form,'یادداشت و وضعیت','هدف، تصمیم‌ها و کار بعدی…','',true);const addBtn=document.createElement('button');addBtn.className='primary';addBtn.textContent='ساخت پروژه';form.append(addBtn);list.append(form);const rows=document.createElement('div');rows.className='list';list.append(rows);const renderProjects=()=>{rows.replaceChildren();rayaProjects.forEach((p,i)=>{let e=document.createElement('div');e.className='entry';e.style.display='block';let b=document.createElement('b');b.textContent=p.title;let d=document.createElement('p');d.className='metric';d.textContent=p.notes;e.append(b,d);let del=document.createElement('button');del.textContent='حذف پروژه';del.onclick=()=>{rayaProjects.splice(i,1);saveProjects();renderProjects()};e.append(del);rows.append(e)})};addBtn.onclick=()=>{if(!title.value.trim())return alert('عنوان پروژه را بنویس.');rayaProjects.unshift({title:safeText(title.value).slice(0,80),notes:notes.value.trim().slice(0,4000),at:Date.now()});saveProjects();title.value='';notes.value='';renderProjects()};renderProjects()};
+let googleToken='',googleTokenClient=null,googleGisLoading=null;
+async function loadGoogleIdentity(){if(window.google?.accounts?.oauth2)return; if(!googleGisLoading)googleGisLoading=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=resolve;s.onerror=()=>reject(new Error('بارگذاری Google Identity Services ناموفق بود'));document.head.append(s)});await googleGisLoading;if(!window.google?.accounts?.oauth2)throw new Error('Google Identity Services در دسترس نیست')}
+async function googleApi(url,opts={}){if(!googleToken)throw new Error('ابتدا حساب گوگل را متصل کن');const r=await fetch(url,{...opts,headers:{...(opts.headers||{}),Authorization:'Bearer '+googleToken}});if(!r.ok)throw new Error('Google API '+r.status+': '+(await r.text()).slice(0,260));return r.status===204?{}:r.json()}
+$('appsBtn').onclick=()=>{const list=panel('اتصال واقعی سرویس‌های گوگل');const note=document.createElement('div');note.className='sectionHint';note.textContent='این اتصال از OAuth رسمی گوگل استفاده می‌کند. ابتدا باید در Google Cloud یک OAuth Client ID از نوع Web بسازی و آدرس HTTPS نسخهٔ منتشرشده را در Authorized JavaScript origins ثبت کنی. توکن فقط در حافظهٔ همین نشست نگهداری می‌شود؛ با بستن صفحه ممکن است دوباره نیاز به اتصال باشد. Client Secret را هرگز اینجا وارد نکن.';list.append(note);
+ const form=document.createElement('div');form.className='featureCard';const client=makeField(form,'Google OAuth Client ID','xxxxx.apps.googleusercontent.com');const old=(()=>{try{return JSON.parse(localStorage.getItem(RAYA_CONNECT_KEY)||'{}')}catch(_){return {}}})();client.value=old.clientId||'';const save=document.createElement('button');save.textContent='ذخیرهٔ Client ID';save.onclick=()=>{if(!client.value.trim().endsWith('.apps.googleusercontent.com'))return alert('Client ID وب گوگل را کامل وارد کن.');localStorage.setItem(RAYA_CONNECT_KEY,JSON.stringify({clientId:client.value.trim()}));alert('شناسهٔ عمومی ذخیره شد؛ هنوز حساب متصل نشده است.')};form.append(save);list.append(form);
+ const connect=document.createElement('button');connect.className='primary';connect.textContent=googleToken?'حساب گوگل متصل است':'اتصال حساب گوگل';list.append(connect);const state=document.createElement('div');state.className='metric';state.textContent=googleToken?'اتصال فعال در همین نشست.':'هنوز حسابی متصل نشده است.';list.append(state);
+ const actions=document.createElement('div');actions.className='row';list.append(actions);const output=document.createElement('div');output.className='list';list.append(output);
+ const run=async(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=async()=>{b.disabled=true;output.replaceChildren();try{const data=await fn();const pre=document.createElement('div');pre.className='featureCard';pre.style.whiteSpace='pre-wrap';pre.textContent=JSON.stringify(data,null,2).slice(0,9000);output.append(pre)}catch(e){state.textContent='خطا: '+e.message}finally{b.disabled=false}};actions.append(b)};
+ connect.onclick=async()=>{try{await loadGoogleIdentity();const cfg=JSON.parse(localStorage.getItem(RAYA_CONNECT_KEY)||'{}');if(!cfg.clientId)throw new Error('ابتدا Client ID را ذخیره کن');googleTokenClient=google.accounts.oauth2.initTokenClient({client_id:cfg.clientId,scope:'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.compose https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/calendar.events.readonly',callback:resp=>{if(resp.error){state.textContent='اتصال ناموفق: '+resp.error;return}googleToken=resp.access_token;state.textContent='حساب گوگل متصل شد؛ دسترسی‌ها فقط برای این نشست معتبرند.';connect.textContent='اتصال برقرار است'}});googleTokenClient.requestAccessToken({prompt:'consent'});}catch(e){state.textContent='اتصال ناموفق: '+e.message}};
+ run('نمایش ایمیل‌های اخیر',async()=>{const d=await googleApi('https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=8&q=in:anywhere');const msgs=await Promise.all((d.messages||[]).slice(0,8).map(m=>googleApi('https://gmail.googleapis.com/gmail/v1/users/me/messages/'+m.id+'?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date')));return msgs.map(m=>({id:m.id,snippet:m.snippet,headers:m.payload?.headers?.filter(h=>['Subject','From','Date'].includes(h.name))}))});
+ run('نمایش فایل‌های Google Drive',async()=>{const d=await googleApi('https://www.googleapis.com/drive/v3/files?pageSize=15&orderBy=modifiedTime%20desc&fields=files(id,name,mimeType,modifiedTime,webViewLink)');return d.files||[]});
+ run('نمایش رویدادهای Calendar',async()=>{const d=await googleApi('https://www.googleapis.com/calendar/v3/calendars/primary/events?maxResults=12&singleEvents=true&orderBy=startTime&timeMin='+encodeURIComponent(new Date().toISOString()));return (d.items||[]).map(e=>({summary:e.summary,start:e.start,end:e.end,htmlLink:e.htmlLink}))});
+ const mail=document.createElement('div');mail.className='featureCard';mail.style.marginTop='12px';const to=makeField(mail,'گیرندهٔ ایمیل','name@example.com');const subject=makeField(mail,'موضوع','موضوع ایمیل');const body=makeField(mail,'متن ایمیل','متن پیش‌نویس…','',true);const draft=document.createElement('button');draft.textContent='ساخت پیش‌نویس در Gmail';draft.onclick=async()=>{try{if(!googleToken)throw new Error('ابتدا گوگل را متصل کن');if(!to.value.trim()||!subject.value.trim())throw new Error('گیرنده و موضوع لازم است');const raw='To: '+to.value.trim()+'\r\nSubject: '+subject.value.trim()+'\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n'+body.value;const b64=btoa(unescape(encodeURIComponent(raw))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');const d=await googleApi('https://gmail.googleapis.com/gmail/v1/users/me/drafts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:{raw:b64}})});state.textContent='پیش‌نویس در Gmail ساخته شد: '+d.id}catch(e){state.textContent='ساخت پیش‌نویس ناموفق: '+e.message}};mail.append(draft);const send=document.createElement('button');send.textContent='ارسال ایمیل (پس از تأیید)';send.onclick=async()=>{if(!confirm('آیا مطمئنی می‌خواهی این ایمیل واقعاً ارسال شود؟'))return;try{if(!googleToken)throw new Error('ابتدا گوگل را متصل کن');if(!to.value.trim()||!subject.value.trim())throw new Error('گیرنده و موضوع لازم است');const raw='To: '+to.value.trim()+'\r\nSubject: '+subject.value.trim()+'\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n'+body.value;const b64=btoa(unescape(encodeURIComponent(raw))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');const d=await googleApi('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({raw:b64})});state.textContent='ایمیل ارسال شد. شناسه: '+d.id}catch(e){state.textContent='ارسال ناموفق: '+e.message}};mail.append(send);list.append(mail);
+ const disconnect=document.createElement('button');disconnect.textContent='قطع اتصال';disconnect.onclick=()=>{if(googleToken){try{google.accounts.oauth2.revoke(googleToken,()=>{})}catch(_){}}googleToken='';state.textContent='اتصال قطع شد.';connect.textContent='اتصال حساب گوگل'};list.append(disconnect);
+};
+
+$('memBtn').onclick=()=>{let list=panel('حافظه‌ی محلی');db.memory.forEach((m,i)=>{let r=document.createElement('div');r.className='entry';let s=document.createElement('span');s.textContent=m.text;let b=document.createElement('button');b.textContent='حذف';b.onclick=()=>{db.memory.splice(i,1);save();$('memBtn').click()};r.append(s,b);list.append(r)})};
+$('remBtn').onclick=()=>{let list=panel('یادآوری');let title=document.createElement('input');title.placeholder='عنوان یادآوری';title.style.width='100%';let date=document.createElement('input');date.type='datetime-local';date.style.width='100%';let b=document.createElement('button');b.textContent='ثبت';b.onclick=()=>{if(!title.value.trim()||!date.value)return alert('عنوان و زمان را وارد کن');let at=new Date(date.value).getTime();if(at<=Date.now())return alert('زمان باید در آینده باشد');db.reminders.push({title:title.value.trim(),at,done:false});save();$('remBtn').click()};$('panel').insertBefore(title,list);$('panel').insertBefore(date,list);$('panel').insertBefore(b,list);db.reminders.forEach((r,i)=>{let e=document.createElement('div');e.className='entry';let s=document.createElement('span');s.textContent=r.title+' — '+new Date(r.at).toLocaleString('fa-IR');let x=document.createElement('button');x.textContent='حذف';x.onclick=()=>{db.reminders.splice(i,1);save();$('remBtn').click()};e.append(s,x);list.append(e)})};
+setInterval(()=>{let change=false;db.reminders.forEach(r=>{if(!r.done&&r.at<=Date.now()){r.done=true;change=true;add('یادآوری: '+r.title,'bot');if('Notification'in window&&Notification.permission==='granted')new Notification('RAYA',{body:r.title});else if('Notification'in window&&Notification.permission==='default')Notification.requestPermission()}});if(change)save()},6000);
+let activeRecognition=null;
+$('voiceBtn').onclick=()=>{let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('voiceState').textContent='تشخیص گفتار فارسی در این مرورگر پشتیبانی نمی‌شود.';return}try{if(activeRecognition)activeRecognition.abort();let r=new SR();activeRecognition=r;r.lang='fa-IR';r.interimResults=true;r.continuous=false;$('voiceState').textContent='در حال گوش‌دادن…';r.onresult=e=>{let finalText='';for(let i=e.resultIndex;i<e.results.length;i++)finalText+=e.results[i][0].transcript;$('input').value=finalText};r.onerror=e=>$('voiceState').textContent='خطای دریافت صدا: '+(e.error||'نامشخص');r.onend=()=>{activeRecognition=null;if($('voiceState').textContent==='در حال گوش‌دادن…')$('voiceState').textContent='گفتار دریافت شد.'};r.start()}catch(e){$('voiceState').textContent='شروع میکروفون ممکن نشد؛ مجوز میکروفون را بررسی کن.'}};
+$('speakBtn').onclick=()=>{if(!lastAnswer){$('voiceState').textContent='هنوز پاسخی برای خواندن وجود ندارد.';return}if(!('speechSynthesis'in window)){$('voiceState').textContent='خواندن صوتی در این مرورگر پشتیبانی نمی‌شود.';return}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(lastAnswer);u.lang='fa-IR';u.rate=Number($('speechRate').value)||1;u.onstart=()=>$('voiceState').textContent='در حال خواندن پاسخ…';u.onend=()=>$('voiceState').textContent='خواندن تمام شد.';u.onerror=()=>$('voiceState').textContent='پخش صدا با خطا مواجه شد.';speechSynthesis.speak(u)};
+$('stopSpeakBtn').onclick=()=>{if('speechSynthesis'in window)speechSynthesis.cancel();if(activeRecognition){activeRecognition.abort();activeRecognition=null}$('voiceState').textContent='صدا متوقف شد.'};
+$('testBtn').onclick=()=>{let tests=[
+ ['سلام','سلام! چه موضوعی را می‌خواهی بررسی کنیم؟'],['حالت چطوره؟','من برنامه‌ام'],['چطور برنج درست کنم؟','منظورت را فهمیدم'],['۲ + ۳','۵'],['۲x + ۳ = ۷','x = ۲'],['پایتخت فرانسه کجاست؟','پاریس'],['اگر باران ببارد ولی هیچ ابری نباشد منطقی است؟','ابر باران‌زا ممکن است دورتر باشد'],['ماینکرفت چیست؟','بازی سندباکس'],['۱۷ روز بعد از دوشنبه چه روزی است؟','پنجشنبه'],['اگر ۳ سیب داشته باشم و ۲ تا بردارم چند تا دارم؟','۲ تا پیش توست'],['۱۵ درصد تخفیف از ۲۰۰ چقدر می‌شود؟','۱۷۰'],['چرا پنگوئن پرنده است ولی پرواز نمی‌کند؟','پنگوئن پرنده است'],['چرا آب در فریزر یخ می‌زند؟','گرما از دست می‌دهد']];let lines=tests.map(([q,expected])=>{let a=answerLocal(q);let ok=norm(a).includes(norm(expected));return (ok?'✓ ':'✗ ')+q+' → '+(ok?'قبول':'نیازمند بهبود')});let paraphrases=[['چرا آسمون آبیه؟','آبی'],['علت اینکه آسمان به رنگ آبی دیده می‌شود چیست؟','آبی'],['پایتخت کشور فرانسه کجاست؟','پاریس'],['ماینکرفت چه جور بازی‌ایه؟','سندباکس'],['آب در چه دمایی به جوش می‌آید؟','۱۰۰']];for(const [q,expected] of paraphrases){let a=answerLocal(q);let ok=norm(a).includes(norm(expected));lines.push((ok?'✓ ':'✗ ')+'پارافریز/محاوره: '+q+' → '+(ok?'قبول':'نیازمند بهبود'))}let typoCases=['چرا آسمون ابیه؟','پایتخت فرانسه چیه؟','ماینکرفت چجوری بازی میشه؟'];for(const q of typoCases){let p=understand(q);lines.push('ℹ تحلیل جمله: '+q+' → '+p.frame.questionType+' / '+(p.frame.topic||p.tokens.slice(0,3).join(' ')))}panel('گزارش آزمون داخلی');let list=$('panel').querySelector('.list');let pre=document.createElement('div');pre.style.whiteSpace='pre-wrap';pre.textContent=lines.join('\n')+'\n\nاین آزمون محدود و قاعده‌محور است؛ قبولی آن اثبات هوش عمومی نیست.';list.append(pre)};
+$('clearBtn').onclick=()=>{db.history=[];save();render()};
+})();
+</script></body></html>
