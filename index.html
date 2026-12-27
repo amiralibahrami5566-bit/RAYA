@@ -670,11 +670,9 @@ function shortEvidence(text,query){
 // موتور زبانی محلیِ اختیاری؛ مدل از Hugging Face دریافت و در حافظهٔ مرورگر cache می‌شود.
 // این بخش از سرویس پاسخ‌دهی ابری استفاده نمی‌کند. بار اول به اینترنت و فضای ذخیره‌سازی نیاز دارد.
 const MODEL_OPTIONS=[
- {key:'compact',label:'نسخهٔ خیلی کم‌حجم',repo:'onnx-community/SmolLM2-135M-Instruct-ONNX-MHA',dtype:'q8',bytes:137*1024*1024,size:'حدود ۱۳۷ مگابایت',detail:'مدل کوچک برای آزمایش اولیه؛ پاسخ‌های فارسی ممکن است محدود باشند.'},
- {key:'standard',label:'نسخهٔ ۱۸۱ مگابایتی',repo:'onnx-community/SmolLM2-135M-Instruct-ONNX-MHA',dtype:'q4',bytes:182*1024*1024,size:'حدود ۱۸۱ مگابایت',detail:'همان مدل کوچک با فشرده‌سازی متفاوت؛ برای مقایسهٔ دانلود و اجرا.'},
- {key:'large',label:'نسخهٔ حدود ۵۰۰ مگابایتی',repo:'onnx-community/Qwen2.5-0.5B-Instruct',dtype:'q8',bytes:512*1024*1024,size:'حدود ۵۱۲ مگابایت',detail:'مدل بزرگ‌تر Qwen؛ دانلود و فضای بیشتری نیاز دارد.'}
+ {key:'compact-q4f16',label:'مغز کم‌حجم SmolLM2 Q4F16',repo:'onnx-community/SmolLM2-135M-Instruct-ONNX-MHA',dtype:'q4f16',bytes:118*1024*1024,size:'حدود ۱۱۸ مگابایت',detail:'تنها مدل فعال رایا؛ فایل ONNX کم‌حجم. کیفیت پاسخ فارسی محدود است و اجرای آن روی دستگاه باید آزموده شود.'}
 ];
-const SELECTED_MODEL_KEY='raya_selected_model_v1';
+const SELECTED_MODEL_KEY='raya_selected_model_v2';
 let selectedModel=(()=>{try{return MODEL_OPTIONS.find(x=>x.key===localStorage.getItem(SELECTED_MODEL_KEY))||MODEL_OPTIONS[0]}catch(_){return MODEL_OPTIONS[0]}})();
 const modelReadyKey=()=> 'raya_model_ready_'+selectedModel.key+'_v1';
 let localGenerator=null,localModelLoading=false,localModelError='',localModelLoadedKey='';
@@ -780,8 +778,8 @@ function openRayaDlDB(){
  if(rayaDlDbPromise)return rayaDlDbPromise;
  rayaDlDbPromise=new Promise((resolve,reject)=>{
   if(!('indexedDB'in window)){reject(new Error('IndexedDB در این مرورگر در دسترس نیست.'));return}
-  const req=indexedDB.open(RAYA_DL_DB,1);
-  req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'url'});if(!d.objectStoreNames.contains('chunks'))d.createObjectStore('chunks',{keyPath:'key'});if(!d.objectStoreNames.contains('app'))d.createObjectStore('app',{keyPath:'id'});};
+  const req=indexedDB.open(RAYA_DL_DB,2);
+  req.onupgradeneeded=()=>{const d=req.result;let chunks;if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'url'});if(!d.objectStoreNames.contains('chunks'))chunks=d.createObjectStore('chunks',{keyPath:'key'});else chunks=req.transaction.objectStore('chunks');if(!chunks.indexNames.contains('byUrl'))chunks.createIndex('byUrl','url',{unique:false});if(!d.objectStoreNames.contains('app'))d.createObjectStore('app',{keyPath:'id'});};
   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('بازکردن حافظهٔ IndexedDB ناموفق بود.'));
  });
  return rayaDlDbPromise;
@@ -792,7 +790,7 @@ async function rayaMetaGet(url){const d=await openRayaDlDB();return rayaIdbReque
 async function rayaMetaPut(value){return rayaIdbWrite('meta',tx=>tx.objectStore('meta').put(value))}
 async function rayaChunkGet(key){const d=await openRayaDlDB();return rayaIdbRequest(d.transaction('chunks','readonly').objectStore('chunks').get(key))}
 async function rayaChunkPut(value){return rayaIdbWrite('chunks',tx=>tx.objectStore('chunks').put(value))}
-async function rayaChunksFor(url){const d=await openRayaDlDB();const all=await rayaIdbRequest(d.transaction('chunks','readonly').objectStore('chunks').getAll());return all.filter(x=>x.url===url).sort((a,b)=>a.start-b.start)}
+async function rayaChunksFor(url){const d=await openRayaDlDB();return new Promise((resolve,reject)=>{const tx=d.transaction('chunks','readonly'),store=tx.objectStore('chunks'),out=[];let req;try{req=store.index('byUrl').openCursor(IDBKeyRange.only(url))}catch(e){reject(e);return}req.onsuccess=()=>{const c=req.result;if(!c)return;const v=c.value;out.push({start:Number(v.start),size:Number(v.size)||Number(v.blob?.size)||0});c.continue()};req.onerror=()=>reject(req.error||new Error('خواندن فهرست بخش‌های مدل ناموفق بود.'));tx.oncomplete=()=>resolve(out.sort((a,b)=>a.start-b.start));tx.onerror=()=>reject(tx.error||new Error('خواندن فهرست بخش‌های مدل ناموفق بود.'));tx.onabort=()=>reject(tx.error||new Error('خواندن فهرست بخش‌های مدل لغو شد.'))})}
 async function rayaDeleteChunks(url){return rayaIdbWrite(['chunks','meta'],tx=>{const store=tx.objectStore('chunks'),req=store.getAllKeys();req.onsuccess=()=>{for(const k of req.result)if(String(k).startsWith(url+'::'))store.delete(k);tx.objectStore('meta').delete(url)};return req})}
 function rayaModelUrl(url){return /(SmolLM2-135M-Instruct-ONNX-MHA|Qwen2\.5-0\.5B-Instruct)/i.test(String(url))&&/huggingface\.co/i.test(String(url))}
 function rayaChunkKey(url,total,validator,start){return url+'::'+total+'::'+validator+'::'+start}
@@ -836,7 +834,7 @@ function createRayaModelCache(){
    const chunks=await rayaChunksFor(url),count=Math.ceil(meta.total/meta.chunkSize);
    meta.complete=chunks.length===count&&chunks.every((x,i)=>x.start===i*meta.chunkSize);meta.updatedAt=Date.now();
    try{await rayaMetaPut(meta)}catch(e){rayaDlPersistError='ثبت وضعیت نهایی فایل در IndexedDB ناموفق بود.'}
-   if(!meta.complete){const c=await caches.open('raya-model-fallback-v1');await c.put(url,response.clone());try{await rayaDeleteChunks(url)}catch(_){}rayaDlPersistError='ذخیرهٔ مرحله‌ای کامل نشد؛ نسخهٔ کامل در کش مرورگر ذخیره شد.'}
+   if(!meta.complete){rayaDlPersistError='فایل به‌طور کامل در IndexedDB ذخیره نشده است؛ بخش‌های دریافت‌شده حفظ شدند تا دانلود از همان‌جا ادامه پیدا کند.'}
   }
  };
 }
@@ -890,7 +888,7 @@ function installRayaResumableFetch(){
      if(nextValidator!==meta.validator)throw new Error('نسخهٔ فایل مدل هنگام دانلود تغییر کرد؛ برای جلوگیری از ترکیب فایل‌های متفاوت، دانلود متوقف شد.');
      const blob=await response.blob();if(blob.size!==end-start+1)throw new Error('اندازهٔ بخش دریافت‌شده درست نیست؛ اطلاعات قبلی حفظ شد.');
      record={key,url,start,blob,size:blob.size};
-     try{await rayaChunkPut(record)}catch(e){rayaDlPersistError='ذخیرهٔ یک بخش در IndexedDB ناموفق بود: '+String(e?.message||e)}
+     await rayaChunkPut(record);
     }
     controller.enqueue(new Uint8Array(await record.blob.arrayBuffer()));index++;
     if(index>=count)controller.close();
@@ -944,13 +942,13 @@ async function loadLocalModel(ui){
   const cacheBefore=await inspectModelCache();
   if(cacheBefore.partialBytes>0)load.textContent='ادامهٔ دانلود ذخیره‌شده';
   const persistResult=await persistStorage();
-  const selectedEntries=cacheBefore.modelEntries.filter(x=>String(x.url).includes(selectedModel.repo));const selectedFilePattern=selectedModel.dtype==='q8'?/model_quantized\.onnx/i:/model_q4\.onnx/i;const fullMainCached=selectedEntries.some(x=>x.complete&&selectedFilePattern.test(x.url));if(!fullMainCached){let estimate=null;try{estimate=await navigator.storage?.estimate?.()}catch(_){}const free=estimate&&Number.isFinite(estimate.quota)&&Number.isFinite(estimate.usage)?Math.max(0,estimate.quota-estimate.usage):null;const mainPartial=selectedEntries.find(x=>selectedFilePattern.test(x.url));const needed=mainPartial?Math.max(0,(mainPartial.size||selectedModel.bytes)-(mainPartial.receivedBytes||0))+100*1024*1024:selectedModel.bytes+100*1024*1024;if(free!==null&&free<needed)throw new Error('فضای آزاد گزارش‌شدهٔ مرورگر برای دانلود این مدل کافی نیست. فضای موردنیاز تقریبی: '+(needed/1048576).toFixed(0)+' مگابایت؛ فعلاً دانلود را شروع نکردم.');}
+  const selectedEntries=cacheBefore.modelEntries.filter(x=>String(x.url).includes(selectedModel.repo));const selectedFilePattern=selectedModel.dtype==='q8'?/model_quantized\.onnx/i:(selectedModel.dtype==='q4f16'?/model_q4f16\.onnx/i:/model_q4\.onnx/i);const fullMainCached=selectedEntries.some(x=>x.complete&&selectedFilePattern.test(x.url));if(!fullMainCached){let estimate=null;try{estimate=await navigator.storage?.estimate?.()}catch(_){}const free=estimate&&Number.isFinite(estimate.quota)&&Number.isFinite(estimate.usage)?Math.max(0,estimate.quota-estimate.usage):null;const mainPartial=selectedEntries.find(x=>selectedFilePattern.test(x.url));const needed=mainPartial?Math.max(0,(mainPartial.size||selectedModel.bytes)-(mainPartial.receivedBytes||0))+100*1024*1024:selectedModel.bytes+100*1024*1024;if(free!==null&&free<needed)throw new Error('فضای آزاد گزارش‌شدهٔ مرورگر برای دانلود این مدل کافی نیست. فضای موردنیاز تقریبی: '+(needed/1048576).toFixed(0)+' مگابایت؛ فعلاً دانلود را شروع نکردم.');}
   const mod=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
   if(mod.env){mod.env.useBrowserCache=false;mod.env.useCustomCache=true;mod.env.customCache=createRayaModelCache();mod.env.useWasmCache=true;}
   try{await openRayaDlDB()}catch(e){if(!fullMainCached)throw new Error('حافظهٔ IndexedDB برای دانلود قابل ادامه در این مرورگر در دسترس نیست؛ برای جلوگیری از دانلودی که قابل‌بازیابی نباشد، دریافت را شروع نکردم.');rayaDlMode='حافظهٔ مرحله‌ای در دسترس نیست؛ از کش قدیمی استفاده می‌شود.'}
   status.textContent=(cacheBefore.modelEntries.length?'فایل‌هایی از مدل قبلی در کش پیدا شدند؛ تلاش برای بارگذاری مجدد… ':'کش مدل پیدا نشد؛ دریافت اولیه لازم است. ')+persistResult+(persistResult.includes('تأیید نکرد')||persistResult.includes('پشتیبانی نمی‌شود')?' هشدار: ماندگاری پس از بستن Safari تضمین نیست.':'');
   // iOS uses WASM by default to reduce WebGPU-related tab crashes; other supported devices may use WebGPU.
-  let device=(selectedModel.dtype==='q8'||/iPhone|iPad|iPod/i.test(navigator.userAgent)?'wasm':(navigator.gpu?'webgpu':'wasm'));
+  let device=(selectedModel.dtype==='q4f16'?(navigator.gpu?'webgpu':'wasm'):(selectedModel.dtype==='q8'||/iPhone|iPad|iPod/i.test(navigator.userAgent)?'wasm':(navigator.gpu?'webgpu':'wasm')));
   const progress_callback=(x)=>{
    if(!x)return;
    if(x.status!=='progress')return;
@@ -991,7 +989,7 @@ async function loadLocalModel(ui){
 }
 $('modelBtn').onclick=()=>{
  const list=panel('انتخاب مدل مغز هوشمند');
- const intro=document.createElement('div');intro.className='metric';intro.textContent='اول مدل موردنظرت را انتخاب کن؛ فقط همان مدل دانلود می‌شود. دانلود به‌صورت مرحله‌ای ذخیره می‌شود تا در صورت پشتیبانی مرورگر، امکان ادامه پس از قطع‌شدن وجود داشته باشد.';list.append(intro);
+ const intro=document.createElement('div');intro.className='metric';intro.textContent='مدل کم‌حجم Q4F16 انتخاب شده است. دریافت به‌صورت بخش‌های کوچک ذخیره می‌شود؛ پس از تکمیل، فایل‌های ذخیره‌شده بدون خواندن هم‌زمان همهٔ داده‌ها بررسی می‌شوند.';list.append(intro);
  const choices=document.createElement('div');choices.className='tools';list.append(choices);
  const status=document.createElement('div');status.className='entry';list.append(status);
  const track=document.createElement('div');track.className='progressTrack';const fill=document.createElement('div');fill.className='progressFill';track.append(fill);list.append(track);
@@ -1004,7 +1002,7 @@ $('modelBtn').onclick=()=>{
  function refreshStatus(){
   const ready=localGenerator&&localModelLoadedKey===selectedModel.key;
   status.textContent=ready?'✓ همین مدل در حافظهٔ فعلی آماده است.':'مدل انتخاب‌شده: '+selectedModel.label+' · هنوز در این نشست بارگذاری نشده است.';
-  load.disabled=!!ready;load.textContent=ready?'مدل آماده است':'انتخاب شد؛ بررسی کش و شروع دانلود';
+  load.disabled=!!ready;load.textContent=ready?'مدل آماده است':'بررسی حافظه و شروع دانلود مدل کم‌حجم';
   test.disabled=!ready;fill.style.width=ready?'100%':'0%';
   metrics.textContent=selectedModel.detail+' · حجم فایل اصلی: '+selectedModel.size+' · فضای آزاد پیشنهادی با فایل‌های جانبی: حدود '+Math.ceil(selectedModel.bytes/1048576+100)+' مگابایت.';
  }
