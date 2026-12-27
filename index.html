@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1020"><meta name="application-version" content="4.0.0"><meta name="description" content="RAYA local AI assistant"><link rel="manifest" href="./manifest.webmanifest"><title>RAYA — Local AI 4.0</title>
+<meta name="theme-color" content="#0b1020"><meta name="application-version" content="4.1.0"><meta name="description" content="RAYA local AI assistant"><link rel="manifest" href="./manifest.webmanifest"><title>RAYA — AI Workspace 4.1</title>
 <style>
 :root{color-scheme:dark;--bg:#080d19;--glass:rgba(27,39,62,.58);--glass2:rgba(44,59,88,.58);--line:rgba(208,225,255,.16);--txt:#f2f6ff;--muted:#a9b8d0;--blue:#9cafff;--mint:#7ce6d2}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 85% -5%,#334b79 0,transparent 35%),radial-gradient(ellipse at 0% 60%,#173b4b 0,transparent 32%),linear-gradient(145deg,#080d19,#101a2d 60%,#0a1322);background-attachment:fixed}
@@ -363,13 +363,72 @@ body{font-size:calc(14px * var(--raya-font-scale))}
 @keyframes buddyPage{from{transform:rotate(-8deg) translateY(1px)}to{transform:rotate(8deg) translateY(-2px)}}
 @media(max-width:560px){.raya-buddy{bottom:calc(98px + env(safe-area-inset-bottom));right:8px}.raya-buddy-avatar{width:51px;height:51px;border-radius:17px}.raya-buddy-bubble{font-size:10px;padding:6px 9px}}
 @media(prefers-reduced-motion:reduce){.raya-buddy,.raya-buddy *{animation:none!important;transition:none!important}}
+
+/* RAYA 4.1.0 — redesigned AI workspace */
+:root{--bg:#080d18;--surface:rgba(19,29,49,.78);--surface-strong:rgba(25,38,62,.94);--line:rgba(190,211,245,.14);--txt:#f2f6ff;--muted:#9eacc5;--blue:#a8baff;--mint:#73e4d1;--raya-glow:rgba(112,151,255,.2)}
+:root[data-theme="light"]{--bg:#eef2f8;--surface:rgba(255,255,255,.82);--surface-strong:rgba(255,255,255,.97);--line:rgba(49,67,103,.13);--txt:#17233a;--muted:#62718a;--blue:#536fe0;--mint:#168d80;--raya-glow:rgba(87,116,221,.13)}
+html{background:var(--bg);scroll-behavior:smooth}
+body{min-height:100dvh;background:radial-gradient(ellipse at 50% -18%,var(--raya-glow),transparent 46%),radial-gradient(ellipse at 100% 80%,rgba(35,178,164,.09),transparent 34%),var(--bg);background-attachment:fixed}
+.app{width:min(100%,960px);min-height:100dvh;padding:clamp(10px,2.4vw,22px);gap:14px}
+header.glass{top:max(7px,env(safe-area-inset-top));padding:11px 14px;border-radius:22px;background:var(--surface-strong);box-shadow:0 12px 34px rgba(0,0,0,.13),inset 0 1px rgba(255,255,255,.08);border-color:var(--line)}
+.brandline{gap:10px}.brandline .robot-stage{width:48px;height:48px}
+h1{font-size:19px;letter-spacing:-.3px}.robot-caption{font-size:10px;color:var(--muted)}
+.status{font-size:10px;padding:7px 10px;max-width:42vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#themeToggle{border-radius:13px;padding:9px 11px;background:var(--surface);border:1px solid var(--line);color:var(--txt)}
+main{display:flex;flex-direction:column;gap:12px;min-height:0}
+.info.glass{padding:15px 15px 12px;border-radius:22px;background:var(--surface);border-color:var(--line);box-shadow:0 10px 28px rgba(0,0,0,.08)}
+.info>b{display:inline-flex;align-items:center;gap:7px;font-size:13px;letter-spacing:-.2px}
+.info{font-size:12px;line-height:1.85;color:var(--muted)}
+.tools{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:10px 1px 5px;scrollbar-width:none;overscroll-behavior-x:contain}
+.tools::-webkit-scrollbar{display:none}
+.tools button,.voice-tools button,.voice-tools select{flex:none;border:1px solid var(--line);border-radius:13px;background:var(--surface-strong);color:var(--txt);padding:9px 12px;font-size:11px;font-weight:650;min-height:39px;transition:transform .18s,border-color .18s,background .18s}
+.tools button:active,button:active{transform:scale(.97)}
+.tools button:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.panel.show{padding:15px;border-radius:22px;background:var(--surface-strong);border:1px solid var(--line);box-shadow:0 14px 36px rgba(0,0,0,.12)}
+.chatbox{flex:1;min-height:42vh;border-radius:24px;padding:13px;background:linear-gradient(160deg,var(--surface),transparent 150%);border:1px solid var(--line);box-shadow:0 14px 38px rgba(0,0,0,.09)}
+.chat{gap:14px;padding:7px 2px 18px}
+.msg{max-width:min(88%,690px);padding:12px 15px;border-radius:19px;line-height:1.9;font-size:13px;box-shadow:0 5px 16px rgba(0,0,0,.06);animation:messageIn .28s cubic-bezier(.2,.8,.2,1) both}
+.msg.user{border-bottom-right-radius:6px;background:linear-gradient(145deg,rgba(103,130,225,.2),rgba(83,111,190,.12));border:1px solid rgba(133,157,240,.2)}
+.msg.bot{border-bottom-left-radius:6px;background:var(--surface-strong);border:1px solid var(--line)}
+@keyframes messageIn{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+.composer{position:sticky;bottom:max(7px,env(safe-area-inset-bottom));z-index:20;width:min(calc(100% - 20px),920px);margin:0 auto max(7px,env(safe-area-inset-bottom));padding:8px;display:flex;gap:8px;align-items:flex-end;border:1px solid var(--line);border-radius:22px;background:var(--surface-strong);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);box-shadow:0 14px 40px rgba(0,0,0,.18)}
+.composer textarea{min-height:44px;max-height:150px;resize:vertical;border:0!important;background:transparent!important;color:var(--txt);padding:10px 12px;font-size:14px;line-height:1.6;box-shadow:none!important}
+.composer #send{min-width:76px;min-height:43px;border-radius:15px;font-weight:750}
+.login-screen{background:radial-gradient(ellipse at 50% 20%,var(--raya-glow),transparent 48%),var(--bg);padding:20px;align-items:center}
+.login-card{width:min(100%,430px);padding:30px 24px;border-radius:30px;background:var(--surface-strong);border:1px solid var(--line);box-shadow:0 28px 80px rgba(0,0,0,.24);animation:loginRise .9s cubic-bezier(.16,1,.3,1) both}
+.login-card .robot-stage{transform:scale(1.35);margin:8px auto 24px;animation:robotArrival 1.15s cubic-bezier(.16,1,.3,1) both}
+@keyframes loginRise{from{opacity:0;transform:translateY(38px) scale(.97);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes robotArrival{0%{opacity:0;transform:translateY(65px) scale(.35) rotate(-12deg)}68%{opacity:1;transform:translateY(-8px) scale(1.43) rotate(4deg)}100%{transform:translateY(0) scale(1.35) rotate(0)}}
+.login-brand{font-size:26px;letter-spacing:2px}
+.raya-buddy{right:max(12px,env(safe-area-inset-right));bottom:calc(94px + env(safe-area-inset-bottom));gap:8px;max-width:min(220px,58vw)}
+.raya-buddy-avatar{width:62px;height:62px;border-radius:21px;background:var(--surface-strong);box-shadow:0 12px 30px rgba(0,0,0,.2),0 0 24px var(--raya-glow)}
+.raya-buddy-bubble{background:var(--surface-strong);font-size:10px}
+.raya-buddy .robot{transform-origin:50% 80%}
+.raya-buddy[data-state="idle"] .robot{animation:buddyIdle 3.8s ease-in-out infinite}
+.raya-buddy[data-state="thinking"] .robot{animation:buddyThinkBody .7s ease-in-out infinite alternate}
+.raya-buddy[data-state="responding"] .robot{animation:buddyTalk .26s ease-in-out infinite alternate}
+.raya-buddy[data-state="searching"] .buddy-search{animation:buddyScan .65s ease-in-out infinite alternate}
+.raya-buddy[data-state="coding"] .buddy-game{animation:buddyGame .38s ease-in-out infinite alternate}
+.raya-buddy[data-state="saving"] .buddy-save,.raya-buddy[data-state="memory"] .buddy-brain,.raya-buddy[data-state="voice"] .buddy-voice,.raya-buddy[data-state="settings"] .buddy-settings,.raya-buddy[data-state="model"] .buddy-brain,.raya-buddy[data-state="reminder"] .buddy-clock,.raya-buddy[data-state="projects"] .buddy-project,.raya-buddy[data-state="skills"] .buddy-skill,.raya-buddy[data-state="connect"] .buddy-link{opacity:1;transform:scale(1) rotate(0)}
+.raya-buddy[data-state="saving"] .robot-stage,.raya-buddy[data-state="memory"] .robot-stage,.raya-buddy[data-state="voice"] .robot-stage,.raya-buddy[data-state="settings"] .robot-stage,.raya-buddy[data-state="model"] .robot-stage,.raya-buddy[data-state="reminder"] .robot-stage,.raya-buddy[data-state="projects"] .robot-stage,.raya-buddy[data-state="skills"] .robot-stage,.raya-buddy[data-state="connect"] .robot-stage{opacity:0;transform:scale(.3) rotate(30deg)}
+.raya-buddy-tool{font-size:27px;font-weight:800;color:var(--mint);text-shadow:0 0 18px var(--raya-glow)}
+.buddy-save:before{content:"✓"}.buddy-brain:before{content:"✧"}.buddy-voice:before{content:"♫"}.buddy-settings:before{content:"⚙"}.buddy-clock:before{content:"◷"}.buddy-project:before{content:"▣"}.buddy-skill:before{content:"✦"}.buddy-link:before{content:"↗"}
+@keyframes buddyIdle{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-3px) rotate(-3deg)}70%{transform:translateY(-1px) rotate(2deg)}}
+@keyframes buddyThinkBody{from{transform:translateY(2px) rotate(-7deg)}to{transform:translateY(-4px) rotate(7deg)}}
+@keyframes buddyGame{from{transform:rotate(-9deg) scale(.94)}to{transform:rotate(9deg) scale(1.06)}}
+.metric,.featureCard,.entry{border-color:var(--line)}
+footer{padding:8px 0 4px;color:var(--muted);font-size:10px;text-align:center}
+@media(min-width:760px){.app{padding:18px 22px}.info{padding:18px 20px}.chatbox{min-height:48vh}.composer{bottom:14px}.tools{flex-wrap:wrap;overflow:visible}.raya-buddy{bottom:105px}}
+@media(max-width:520px){.app{padding:8px;gap:9px}header.glass{gap:7px;padding:9px 10px;border-radius:18px}.brandline .robot-stage{width:42px;height:42px}.status{max-width:30vw;font-size:9px;padding:6px 7px}#themeToggle{font-size:10px;padding:8px}.info.glass{padding:12px;border-radius:18px}.chatbox{min-height:39vh;padding:9px;border-radius:19px}.msg{max-width:94%;font-size:13px;padding:10px 12px}.composer{width:calc(100% - 14px);border-radius:19px}.raya-buddy{bottom:calc(88px + env(safe-area-inset-bottom));right:8px}.raya-buddy-avatar{width:54px;height:54px}.raya-buddy .robot-stage{transform:scale(.8)}.raya-buddy-bubble{max-width:116px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
 </style></head>
 <body><div class="login-screen" id="loginScreen"><section class="glass login-card"><div class="robot-stage"><div class="robot"><div class="robot-antenna"></div><div class="robot-head"><div class="robot-face"><i class="robot-eye"></i><i class="robot-eye"></i></div></div><div class="robot-arm left"></div><div class="robot-arm right"></div><div class="robot-body"><i class="robot-core"></i></div></div></div><div class="login-brand">RAYA <span>دستیار هوشمند</span></div><h2>به فضای رایا خوش آمدی</h2><p>رایا، دستیار هوشمند محلی توست. برای ساخت پروفایل محلی، یک نام نمایشی انتخاب کن.</p><input id="profileName" maxlength="24" autocomplete="nickname" placeholder="نام نمایشی تو"><button class="primary" id="enterApp">ورود به برنامه</button><div class="metric" style="margin-top:12px">این ورود فقط پروفایل محلی می‌سازد و سامانهٔ حساب کاربری یا رمز عبور امن نیست.</div></section></div>
 <div class="app" id="mainApp" style="visibility:hidden">
-<header class="glass"><div class="brandline"><div class="robot-stage"><div class="robot"><div class="robot-antenna"></div><div class="robot-head"><div class="robot-face"><i class="robot-eye"></i><i class="robot-eye"></i></div></div><div class="robot-arm left"></div><div class="robot-arm right"></div><div class="robot-body"><i class="robot-core"></i></div></div></div><div><h1>رایا</h1><small id="welcomeName">دستیار هوشمند محلی · نسخه ۴٫۰</small><div class="robot-caption">همراه گفت‌وگوی متنی و صوتی</div></div></div><div class="status" id="status">● آماده · مدل خاموش</div><button id="themeToggle" type="button" aria-label="تغییر حالت روشن و تاریک" aria-pressed="false">حالت شب</button></header>
+<header class="glass"><div class="brandline"><div class="robot-stage"><div class="robot"><div class="robot-antenna"></div><div class="robot-head"><div class="robot-face"><i class="robot-eye"></i><i class="robot-eye"></i></div></div><div class="robot-arm left"></div><div class="robot-arm right"></div><div class="robot-body"><i class="robot-core"></i></div></div></div><div><h1>رایا</h1><small id="welcomeName">دستیار هوشمند محلی · نسخه ۴٫۱</small><div class="robot-caption">همراه گفت‌وگوی متنی و صوتی</div></div></div><div class="status" id="status">● آماده · مدل خاموش</div><button id="themeToggle" type="button" aria-label="تغییر حالت روشن و تاریک" aria-pressed="false">حالت شب</button></header>
 <main>
 <section class="glass info">
- <b style="color:var(--txt)">موتور فهم زبان · نسخه ۴٫۰</b><br>
+ <b style="color:var(--txt)">موتور فهم زبان · نسخه ۴٫۱</b><br>
  رایا از مدل متنی محلی Qwen2.5-0.5B استفاده می‌کند. مهارت‌ها و پروژه‌ها به‌صورت محلی مدیریت می‌شوند. اتصال واقعی سرویس‌ها و جست‌وجوی گسترده به پیکربندی امن و سرویس پشتیبان نیاز دارند؛ این نسخه آن‌ها را به‌اشتباه متصل نشان نمی‌دهد.
  <div class="tools">
   <button id="memBtn">حافظه</button><button id="skillsBtn">مهارت‌های من</button><button id="appsBtn">اتصال برنامه‌ها</button><button id="projectsBtn">پروژه‌ها</button><button id="remBtn">یادآوری</button><button id="webBtn">جست‌وجوی اینترنت: روشن</button><button id="webTestBtn">آزمایش اتصال</button><button id="modelBtn">وضعیت مغز هوشمند</button><button id="storageBtn">وضعیت ذخیره‌سازی</button><button id="fileBtn">افزودن فایل متنی</button><input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.html,.js,.css,.py,.xml,.log,text/plain,text/markdown,application/json" hidden><button id="voiceBtn">گفتار فارسی</button><button id="speakBtn">خواندن پاسخ</button><button id="settingsBtn">تنظیمات ظاهری</button><button id="capBtn">قابلیت‌های هوش مصنوعی</button><button id="testBtn">آزمون مغز</button><button id="clearBtn">پاک‌کردن چت</button>
@@ -387,9 +446,9 @@ body{font-size:calc(14px * var(--raya-font-scale))}
   <div class="robot-stage"><div class="robot"><div class="robot-antenna"></div><div class="robot-head"><div class="robot-face"><i class="robot-eye"></i><i class="robot-eye"></i></div></div><div class="robot-arm left"></div><div class="robot-arm right"></div><div class="robot-body"><i class="robot-core"></i></div></div></div>
   <div class="raya-buddy-tool buddy-search"></div>
   <div class="raya-buddy-tool buddy-game"></div>
-  <div class="raya-buddy-tool buddy-file">▤</div>
+  <div class="raya-buddy-tool buddy-file">▤</div><div class="raya-buddy-tool buddy-save"></div><div class="raya-buddy-tool buddy-brain"></div><div class="raya-buddy-tool buddy-voice"></div><div class="raya-buddy-tool buddy-settings"></div><div class="raya-buddy-tool buddy-clock"></div><div class="raya-buddy-tool buddy-project"></div><div class="raya-buddy-tool buddy-skill"></div><div class="raya-buddy-tool buddy-link"></div>
  </div>
-</div>\n<footer>RAYA 4.0 · Qwen2.5-0.5B · وب چندمنبعی · اتصال Google OAuth</footer>
+</div>\n<footer>RAYA 4.1 · Qwen2.5-0.5B · وب چندمنبعی · اتصال Google OAuth</footer>
 </div>
 <script>
 (()=>{'use strict';
@@ -399,7 +458,7 @@ const $=id=>document.getElementById(id),KEY='offline_ai_brain_v3';
 let rayaBuddyTimer=null;
 function setRayaBuddy(state,label,returnToIdle=false){
  const el=$('rayaBuddy'),txt=$('rayaBuddyLabel');if(!el||!txt)return;
- clearTimeout(rayaBuddyTimer);el.dataset.state=state;txt.textContent=label||({idle:'رایا آماده است',thinking:'دارم فکر می‌کنم…',searching:'در حال جست‌وجو…',coding:'در حال کدنویسی…',reading:'دارم فایل را می‌خوانم…',responding:'دارم پاسخ می‌دهم…'}[state]||'رایا');
+ clearTimeout(rayaBuddyTimer);el.dataset.state=state;txt.textContent=label||({idle:'رایا آماده است',thinking:'دارم فکر می‌کنم…',searching:'در حال جست‌وجو…',coding:'در حال کدنویسی…',reading:'دارم فایل را می‌خوانم…',responding:'دارم پاسخ می‌دهم…',saving:'در حال ذخیره‌سازی…',memory:'حافظه',voice:'حالت صوتی',settings:'تنظیمات',model:'بررسی مدل',reminder:'یادآوری‌ها',projects:'پروژه‌ها',skills:'مهارت‌ها',connect:'اتصال برنامه‌ها'}[state]||'رایا');
  if(returnToIdle)rayaBuddyTimer=setTimeout(()=>setRayaBuddy('idle','رایا آماده است'),2600);
 }
 function rayaTaskForQuestion(q,hasFile){
@@ -425,11 +484,11 @@ const RAYA_SKILLS_KEY='raya_custom_skills_v1',RAYA_PROJECTS_KEY='raya_projects_v
 let customSkills=(()=>{try{return JSON.parse(localStorage.getItem(RAYA_SKILLS_KEY)||'[]')}catch(_){return []}})();
 let rayaProjects=(()=>{try{return JSON.parse(localStorage.getItem(RAYA_PROJECTS_KEY)||'[]')}catch(_){return []}})();
 let activeSkillId='';
-function saveSkills(){try{localStorage.setItem(RAYA_SKILLS_KEY,JSON.stringify(customSkills))}catch(e){alert('فضای ذخیره‌سازی در دسترس نیست.')}}
-function saveProjects(){try{localStorage.setItem(RAYA_PROJECTS_KEY,JSON.stringify(rayaProjects))}catch(e){alert('ذخیرهٔ پروژه انجام نشد.')}}
+function saveSkills(){try{localStorage.setItem(RAYA_SKILLS_KEY,JSON.stringify(customSkills));queueRayaAppBackup()}catch(e){alert('فضای ذخیره‌سازی در دسترس نیست.')}}
+function saveProjects(){try{localStorage.setItem(RAYA_PROJECTS_KEY,JSON.stringify(rayaProjects));queueRayaAppBackup()}catch(e){alert('ذخیرهٔ پروژه انجام نشد.')}}
 function safeText(v){return String(v||'').replace(/[<>]/g,'').trim()}
 
-function save(){db.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(db));queueRayaAppBackup();return true}catch(firstError){try{db.history=(db.history||[]).slice(-25);db.updatedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(db));queueRayaAppBackup();return true}catch(secondError){window.__rayaStorageSaveFailed=true;const s=document.getElementById('status');if(s)s.textContent='⚠ حافظهٔ اصلی پر است؛ در حال تلاش برای پشتیبان‌گیری جداگانه…';queueRayaAppBackup().then(ok=>{const x=document.getElementById('status');if(x)x.textContent=ok?'✓ نسخهٔ پشتیبان گفت‌وگو در IndexedDB ذخیره شد.':'⚠ ذخیره‌سازی اصلی و پشتیبان ناموفق بود؛ داده‌های این نشست ممکن است از دست بروند.'});return false}}}
+function save(){db.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(db));window.__rayaStorageSaveFailed=false;queueRayaAppBackup().then(ok=>{window.__rayaBackupSaved=ok;const x=document.getElementById('status');if(x&&ok)x.textContent='✓ گفت‌وگو و اطلاعات پشتیبان‌گیری شد';else if(x&&!ok)x.textContent='⚠ ذخیرهٔ اصلی انجام شد؛ پشتیبان جداگانه ناموفق بود'});return true}catch(firstError){try{db.history=(db.history||[]).slice(-25);db.updatedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(db));queueRayaAppBackup().then(ok=>{window.__rayaBackupSaved=ok});return true}catch(secondError){window.__rayaStorageSaveFailed=true;const s=document.getElementById('status');if(s)s.textContent='⚠ حافظهٔ اصلی پر است؛ در حال تلاش برای پشتیبان‌گیری جداگانه…';queueRayaAppBackup().then(ok=>{const x=document.getElementById('status');if(x)x.textContent=ok?'✓ نسخهٔ پشتیبان در IndexedDB ذخیره شد.':'⚠ ذخیره‌سازی اصلی و پشتیبان ناموفق بود؛ داده‌ها ممکن است از دست بروند.'});return false}}}
 const digitMap={'۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
 const norm=s=>String(s||'').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/ۀ/g,'ه').replace(/ؤ/g,'و').replace(/أ|إ/g,'ا').replace(/[۰-۹٠-٩]/g,d=>digitMap[d]).replace(/[\u200c\u200f\ufeff]/g,' ').replace(/[؟?!.,،؛:()\[\]«»"'`]/g,' ').replace(/\s+/g,' ').trim();
 const faNum=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
@@ -460,7 +519,7 @@ function add(text,who='bot',persist=true,img=null){
  let el=document.createElement('div');el.className='msg '+who;if(img){let im=document.createElement('img');im.src=img;el.append(im)}let span=document.createElement('span');if(who==='bot'&&/https:\/\//.test(text)){let re=/https:\/\/[^\s]+/g,last=0,m;while((m=re.exec(text))){span.append(document.createTextNode(text.slice(last,m.index)));let a=document.createElement('a');a.href=m[0].replace(/[).،,]+$/,'');a.textContent=a.href;a.target='_blank';a.rel='noopener noreferrer';a.style.color='#b9c9ff';span.append(a);last=re.lastIndex}span.append(document.createTextNode(text.slice(last)))}else span.textContent=text;el.append(span);$('chat').append(el);el.scrollIntoView({behavior:'smooth',block:'nearest'});
  if(persist){db.history.push({text,who,at:Date.now()});db.history=db.history.slice(-100);save()}return el;
 }
-function render(){ $('chat').replaceChildren();if(!db.history.length){add('سلام! من رایا، دستیار محلی نسخهٔ ۴٫۰ هستم. سؤالت را بررسی می‌کنم؛ اگر جست‌وجوی اینترنت روشن و اتصال برقرار باشد، برای اطلاعات تازه هم در ویکی‌مدیا و نمایه‌های علمی OpenAlex/Crossref جست‌وجو می‌کنم.','bot',false);return}db.history.slice(-70).forEach(m=>add(m.text,m.who,false))}
+function render(){ $('chat').replaceChildren();if(!db.history.length){add('سلام! من رایا، دستیار محلی نسخهٔ ۴٫۱ هستم. سؤالت را بررسی می‌کنم؛ اگر جست‌وجوی اینترنت روشن و اتصال برقرار باشد، برای اطلاعات تازه هم در ویکی‌مدیا و نمایه‌های علمی OpenAlex/Crossref جست‌وجو می‌کنم.','bot',false);return}db.history.slice(-70).forEach(m=>add(m.text,m.who,false))}
 render();
 function showThinking(){let el=document.createElement('div');el.className='thinking';el.innerHTML='<span class="orbit"></span><span>در حال تحلیل پیام…</span>'; $('chat').append(el);el.scrollIntoView({behavior:'smooth',block:'nearest'});return el}
 function remember(s){db.memory.push({text:s,at:Date.now()});db.memory=db.memory.slice(-400);save()}
@@ -895,15 +954,20 @@ function installRayaResumableFetch(){
  };
  return ()=>{window.fetch=nativeFetch;rayaDlFetchOriginal=null};
 }
+function buildRayaBackupPayload(){return {schema:'raya-backup',version:2,exportedAt:Date.now(),db,customSkills,rayaProjects,profile:(()=>{try{return localStorage.getItem(PROFILE_KEY)||''}catch(_){return ''}})(),theme:rayaTheme,activeSkillId}}
 async function queueRayaAppBackup(){
- const snapshot=JSON.stringify(db),updatedAt=db.updatedAt||Date.now();
- const write=rayaBackupChain.then(async()=>{const d=await openRayaDlDB();await rayaIdbWrite('app',tx=>tx.objectStore('app').put({id:'appState',snapshot,updatedAt}));});
+ const snapshot=JSON.stringify(buildRayaBackupPayload()),updatedAt=Date.now();
+ const write=rayaBackupChain.then(async()=>{await rayaIdbWrite('app',tx=>{const store=tx.objectStore('app'),get=store.get('appState');get.onsuccess=()=>{if(get.result?.snapshot)store.put({...get.result,id:'appStatePrevious'});store.put({id:'appState',snapshot,updatedAt,version:2})};return get})});
  rayaBackupChain=write.catch(()=>{});
  return write.then(()=>true,()=>false);
 }
 async function restoreRayaAppBackup(){
- try{const d=await openRayaDlDB(),backup=await rayaIdbRequest(d.transaction('app','readonly').objectStore('app').get('appState'));if(!backup?.snapshot||Number(backup.updatedAt)<=Number(db.updatedAt||0))return;const recovered=JSON.parse(backup.snapshot);if(!recovered||!Array.isArray(recovered.history))return;db=recovered;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(_){}render();const st=$('status');if(st)st.textContent='✓ گفت‌وگو و حافظه از نسخهٔ پشتیبان بازیابی شد.';}catch(_){}
+ try{const d=await openRayaDlDB(),store=d.transaction('app','readonly').objectStore('app'),backup=await rayaIdbRequest(store.get('appState'));if(!backup?.snapshot)return;const recovered=JSON.parse(backup.snapshot),payload=recovered?.schema==='raya-backup'?recovered:null,recoveredDb=payload?.db||recovered;if(!recoveredDb||!Array.isArray(recoveredDb.history))return;if(Number(backup.updatedAt)<=Number(db.updatedAt||0)&&!payload)return;if(payload){if(Number(backup.updatedAt)>Number(db.updatedAt||0)){db=recoveredDb;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(_){}}if(Array.isArray(payload.customSkills)){customSkills=payload.customSkills;try{localStorage.setItem(RAYA_SKILLS_KEY,JSON.stringify(customSkills))}catch(_){}}if(Array.isArray(payload.rayaProjects)){rayaProjects=payload.rayaProjects;try{localStorage.setItem(RAYA_PROJECTS_KEY,JSON.stringify(rayaProjects))}catch(_){}}if(payload.profile){try{localStorage.setItem(PROFILE_KEY,payload.profile);$('profileName').value=payload.profile;enterProfile()}catch(_){}}if(payload.theme==='dark'||payload.theme==='light'){rayaTheme=payload.theme;applyRayaTheme(rayaTheme)}if(payload.activeSkillId)activeSkillId=payload.activeSkillId}else{db=recoveredDb;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(_){}}render();const st=$('status');if(st)st.textContent='✓ اطلاعات از نسخهٔ پشتیبان محلی بررسی و بازیابی شد.';}catch(_){}
 }
+function exportRayaBackup(){const data=JSON.stringify(buildRayaBackupPayload(),null,2),blob=new Blob([data],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='RAYA-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+function importRayaBackup(file){const reader=new FileReader();reader.onload=()=>{try{const p=JSON.parse(String(reader.result||''));if(p?.schema!=='raya-backup'||!p.db||!Array.isArray(p.db.history))throw new Error('ساختار فایل پشتیبان رایا معتبر نیست.');if(!confirm('اطلاعات فعلی با نسخهٔ داخل فایل جایگزین شود؟'))return;db=p.db;customSkills=Array.isArray(p.customSkills)?p.customSkills:[];rayaProjects=Array.isArray(p.rayaProjects)?p.rayaProjects:[];activeSkillId=p.activeSkillId||'';try{localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem(RAYA_SKILLS_KEY,JSON.stringify(customSkills));localStorage.setItem(RAYA_PROJECTS_KEY,JSON.stringify(rayaProjects));if(p.profile)localStorage.setItem(PROFILE_KEY,p.profile)}catch(_){}if(p.theme==='dark'||p.theme==='light'){rayaTheme=p.theme;applyRayaTheme(rayaTheme)}queueRayaAppBackup().then(ok=>{const st=$('status');if(st)st.textContent=ok?'✓ پشتیبان وارد و در حافظه ثبت شد.':'⚠ فایل وارد شد، اما ذخیرهٔ خودکار کامل نشد'});render();}catch(e){alert('ورود پشتیبان ناموفق بود: '+e.message)}};reader.onerror=()=>alert('خواندن فایل پشتیبان ممکن نشد.');reader.readAsText(file)}
+window.addEventListener('pagehide',()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(_){}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')queueRayaAppBackup()});
 
 async function inspectModelCache(){
  const report={available:!!(window.isSecureContext&&('indexedDB'in window||'caches'in window)),cacheNames:[],modelEntries:[],bytes:0,completeBytes:0,partialBytes:0};
@@ -1097,11 +1161,13 @@ async function showRayaStorageStatus(){
   ];
   panel('وضعیت ذخیره‌سازی و پشتیبان‌گیری');
   const box=document.createElement('div');box.className='metric';box.style.whiteSpace='pre-wrap';box.textContent=lines.join('\n');$('panel').querySelector('.list')?.append(box);
+  const actions=document.createElement('div');actions.className='tools';const exportBtn=document.createElement('button');exportBtn.className='primary';exportBtn.textContent='ساخت فایل پشتیبان';exportBtn.onclick=exportRayaBackup;const importBtn=document.createElement('button');importBtn.textContent='بازیابی از فایل پشتیبان';const picker=document.createElement('input');picker.type='file';picker.accept='.json,application/json';picker.hidden=true;importBtn.onclick=()=>picker.click();picker.onchange=()=>{if(picker.files?.[0])importRayaBackup(picker.files[0]);picker.value=''};actions.append(exportBtn,importBtn,picker);$('panel').querySelector('.list')?.append(actions);
  }catch(e){panel('گزارش ذخیره‌سازی');const box=document.createElement('div');box.className='metric';box.textContent='بررسی کامل نشد: '+String(e?.message||e);$('panel').querySelector('.list')?.append(box)}
  finally{if(b){b.disabled=false;b.textContent='وضعیت ذخیره‌سازی'}}
 }
 $('storageBtn').addEventListener('click',showRayaStorageStatus);
-
+const rayaButtonStates={memBtn:['memory','در حال بررسی حافظه…'],skillsBtn:['skills','مرکز مهارت‌ها'],appsBtn:['connect','اتصال برنامه‌ها'],projectsBtn:['projects','پروژه‌های تو'],remBtn:['reminder','یادآوری‌ها'],webBtn:['searching','جست‌وجوی وب'],webTestBtn:['searching','آزمایش اتصال'],modelBtn:['model','بررسی مدل هوشمند'],storageBtn:['saving','بررسی ذخیره‌سازی'],fileBtn:['reading','انتخاب فایل'],voiceBtn:['voice','حالت گفتار'],speakBtn:['voice','خواندن پاسخ'],settingsBtn:['settings','تنظیمات ظاهری'],capBtn:['thinking','قابلیت‌های رایا'],testBtn:['thinking','آزمون عملکرد'],clearBtn:['thinking','مدیریت گفت‌وگو']};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!rayaButtonStates[b.id])return;const [state,label]=rayaButtonStates[b.id];setRayaBuddy(state,label,true)},true);
 restoreRayaAppBackup();
 })();
 </script></body></html>
