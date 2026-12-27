@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1020"><meta name="application-version" content="4.1.0"><meta name="description" content="RAYA local AI assistant"><link rel="manifest" href="./manifest.webmanifest"><title>RAYA — Local AI 4.1</title>
+<meta name="theme-color" content="#0b1020"><meta name="application-version" content="4.0.0"><meta name="description" content="RAYA local AI assistant"><link rel="manifest" href="./manifest.webmanifest"><title>RAYA — Local AI 4.0</title>
 <style>
 :root{color-scheme:dark;--bg:#080d19;--glass:rgba(27,39,62,.58);--glass2:rgba(44,59,88,.58);--line:rgba(208,225,255,.16);--txt:#f2f6ff;--muted:#a9b8d0;--blue:#9cafff;--mint:#7ce6d2}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 85% -5%,#334b79 0,transparent 35%),radial-gradient(ellipse at 0% 60%,#173b4b 0,transparent 32%),linear-gradient(145deg,#080d19,#101a2d 60%,#0a1322);background-attachment:fixed}
@@ -295,7 +295,7 @@ img,video,canvas,svg{max-width:100%}
 @media(prefers-reduced-motion:reduce){.msg,.panel.show{animation:none!important}}
 
 
-/* RAYA 4.1 — iPhone glass polish, accessible appearance controls */
+/* RAYA 4.0 — iPhone glass polish, accessible appearance controls */
 :root{--raya-font-scale:1;--raya-glass-strength:.82;--raya-accent:#7065e8;--raya-motion:1}
 body{font-size:calc(14px * var(--raya-font-scale))}
 .glass,.panel,.chatbox,.login-card{backdrop-filter:blur(var(--raya-blur,23px)) saturate(165%);-webkit-backdrop-filter:blur(var(--raya-blur,23px)) saturate(165%)}
@@ -324,16 +324,27 @@ body{font-size:calc(14px * var(--raya-font-scale))}
 @keyframes robotEntrance{0%{opacity:0;transform:translateY(35px) scale(.55) rotate(-12deg)}65%{opacity:1;transform:translateY(-7px) scale(1.08) rotate(3deg)}100%{transform:translateY(0) scale(1) rotate(0)}}
 @media(max-width:560px){.settingsControl{grid-template-columns:1fr;gap:6px}.settingsGroup{padding:12px}.login-card{max-height:calc(100dvh - 28px);overflow:auto}}
 
+
+/* RAYA 4.0 entrance motion */
+.login-card{animation:loginCardRise .82s cubic-bezier(.16,1,.3,1) both}
+.login-card .robot-stage{animation:robotArrival 1.15s cubic-bezier(.16,1,.3,1) .08s both}
+.login-card .robot{animation:robotFloat 3.2s ease-in-out 1.2s infinite}
+.brandline .robot-stage{animation:robotArrival .9s cubic-bezier(.16,1,.3,1) both}
+@keyframes loginCardRise{0%{opacity:0;transform:translateY(38px) scale(.94);filter:blur(8px)}72%{opacity:1;transform:translateY(-5px) scale(1.01);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes robotArrival{0%{opacity:0;transform:translateY(78px) rotate(-13deg) scale(.48)}58%{opacity:1;transform:translateY(-12px) rotate(5deg) scale(1.16)}78%{transform:translateY(4px) rotate(-2deg) scale(.96)}100%{opacity:1;transform:translateY(0) rotate(0) scale(1.7)}}
+.login-card .robot-stage .robot{animation:robotWake .9s ease-out .65s both,robotFloat 3.2s ease-in-out 1.6s infinite}
+@keyframes robotWake{0%{filter:brightness(.65);transform:scale(.7) rotateY(-30deg)}65%{filter:brightness(1.5);transform:scale(1.12) rotateY(18deg)}100%{filter:brightness(1);transform:scale(1) rotateY(0)}}
+@media(prefers-reduced-motion:reduce){.login-card,.login-card .robot-stage,.login-card .robot,.brandline .robot-stage{animation:none!important;transform:none!important}}
 </style></head>
 <body><div class="login-screen" id="loginScreen"><section class="glass login-card"><div class="robot-stage"><div class="robot"><div class="robot-antenna"></div><div class="robot-head"><div class="robot-face"><i class="robot-eye"></i><i class="robot-eye"></i></div></div><div class="robot-arm left"></div><div class="robot-arm right"></div><div class="robot-body"><i class="robot-core"></i></div></div></div><div class="login-brand">RAYA <span>دستیار هوشمند</span></div><h2>به فضای رایا خوش آمدی</h2><p>رایا، دستیار هوشمند محلی توست. برای ساخت پروفایل محلی، یک نام نمایشی انتخاب کن.</p><input id="profileName" maxlength="24" autocomplete="nickname" placeholder="نام نمایشی تو"><button class="primary" id="enterApp">ورود به برنامه</button><div class="metric" style="margin-top:12px">این ورود فقط پروفایل محلی می‌سازد و سامانهٔ حساب کاربری یا رمز عبور امن نیست.</div></section></div>
 <div class="app" id="mainApp" style="visibility:hidden">
-<header class="glass"><div class="brandline"><div class="robot-stage"><div class="robot"><div class="robot-antenna"></div><div class="robot-head"><div class="robot-face"><i class="robot-eye"></i><i class="robot-eye"></i></div></div><div class="robot-arm left"></div><div class="robot-arm right"></div><div class="robot-body"><i class="robot-core"></i></div></div></div><div><h1>رایا</h1><small id="welcomeName">دستیار هوشمند محلی · نسخه ۳٫۹٫۷</small><div class="robot-caption">همراه گفت‌وگوی متنی و صوتی</div></div></div><div class="status" id="status">● آماده · مدل خاموش</div><button id="themeToggle" type="button" aria-label="تغییر حالت روشن و تاریک" aria-pressed="false">حالت شب</button></header>
+<header class="glass"><div class="brandline"><div class="robot-stage"><div class="robot"><div class="robot-antenna"></div><div class="robot-head"><div class="robot-face"><i class="robot-eye"></i><i class="robot-eye"></i></div></div><div class="robot-arm left"></div><div class="robot-arm right"></div><div class="robot-body"><i class="robot-core"></i></div></div></div><div><h1>رایا</h1><small id="welcomeName">دستیار هوشمند محلی · نسخه ۴٫۰</small><div class="robot-caption">همراه گفت‌وگوی متنی و صوتی</div></div></div><div class="status" id="status">● آماده · مدل خاموش</div><button id="themeToggle" type="button" aria-label="تغییر حالت روشن و تاریک" aria-pressed="false">حالت شب</button></header>
 <main>
 <section class="glass info">
- <b style="color:var(--txt)">موتور فهم زبان · نسخه ۳٫۹٫۴</b><br>
+ <b style="color:var(--txt)">موتور فهم زبان · نسخه ۴٫۰</b><br>
  رایا از مدل متنی محلی Qwen2.5-0.5B استفاده می‌کند. مهارت‌ها و پروژه‌ها به‌صورت محلی مدیریت می‌شوند. اتصال واقعی سرویس‌ها و جست‌وجوی گسترده به پیکربندی امن و سرویس پشتیبان نیاز دارند؛ این نسخه آن‌ها را به‌اشتباه متصل نشان نمی‌دهد.
  <div class="tools">
-  <button id="memBtn">حافظه</button><button id="skillsBtn">مهارت‌های من</button><button id="appsBtn">اتصال برنامه‌ها</button><button id="projectsBtn">پروژه‌ها</button><button id="remBtn">یادآوری</button><button id="webBtn">جست‌وجوی اینترنت: روشن</button><button id="webTestBtn">آزمایش اتصال</button><button id="modelBtn">وضعیت مغز هوشمند</button><button id="fileBtn">افزودن فایل متنی</button><input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.html,.js,.css,.py,.xml,.log,text/plain,text/markdown,application/json" hidden><button id="voiceBtn">گفتار فارسی</button><button id="speakBtn">خواندن پاسخ</button><button id="settingsBtn">تنظیمات ظاهری</button><button id="capBtn">قابلیت‌های هوش مصنوعی</button><button id="testBtn">آزمون مغز</button><button id="clearBtn">پاک‌کردن چت</button>
+  <button id="memBtn">حافظه</button><button id="skillsBtn">مهارت‌های من</button><button id="appsBtn">اتصال برنامه‌ها</button><button id="projectsBtn">پروژه‌ها</button><button id="remBtn">یادآوری</button><button id="webBtn">جست‌وجوی اینترنت: روشن</button><button id="webTestBtn">آزمایش اتصال</button><button id="modelBtn">وضعیت مغز هوشمند</button><button id="storageBtn">وضعیت ذخیره‌سازی</button><button id="fileBtn">افزودن فایل متنی</button><input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.html,.js,.css,.py,.xml,.log,text/plain,text/markdown,application/json" hidden><button id="voiceBtn">گفتار فارسی</button><button id="speakBtn">خواندن پاسخ</button><button id="settingsBtn">تنظیمات ظاهری</button><button id="capBtn">قابلیت‌های هوش مصنوعی</button><button id="testBtn">آزمون مغز</button><button id="clearBtn">پاک‌کردن چت</button>
  </div>
  <div class="voice-tools"><button id="stopSpeakBtn">توقف صدا</button><label class="muted" for="speechRate">سرعت صدا</label><select id="speechRate"><option value="0.85">آهسته</option><option value="1" selected>معمولی</option><option value="1.15">سریع</option></select><span id="voiceState"></span></div>
 </section>
@@ -341,7 +352,7 @@ body{font-size:calc(14px * var(--raya-font-scale))}
 <section class="glass chatbox"><div class="chat" id="chat"></div></section>
 </main>
 <div class="composer"><textarea id="input" rows="2" placeholder="هر طور راحتی حرف بزن…"></textarea><button id="send" class="primary">ارسال</button></div>
-<footer>RAYA 4.1 · Qwen2.5-0.5B · وب چندمنبعی · اتصال Google OAuth</footer>
+<footer>RAYA 4.0 · Qwen2.5-0.5B · وب چندمنبعی · اتصال Google OAuth</footer>
 </div>
 <script>
 (()=>{'use strict';
@@ -398,7 +409,7 @@ function add(text,who='bot',persist=true,img=null){
  let el=document.createElement('div');el.className='msg '+who;if(img){let im=document.createElement('img');im.src=img;el.append(im)}let span=document.createElement('span');if(who==='bot'&&/https:\/\//.test(text)){let re=/https:\/\/[^\s]+/g,last=0,m;while((m=re.exec(text))){span.append(document.createTextNode(text.slice(last,m.index)));let a=document.createElement('a');a.href=m[0].replace(/[).،,]+$/,'');a.textContent=a.href;a.target='_blank';a.rel='noopener noreferrer';a.style.color='#b9c9ff';span.append(a);last=re.lastIndex}span.append(document.createTextNode(text.slice(last)))}else span.textContent=text;el.append(span);$('chat').append(el);el.scrollIntoView({behavior:'smooth',block:'nearest'});
  if(persist){db.history.push({text,who,at:Date.now()});db.history=db.history.slice(-100);save()}return el;
 }
-function render(){ $('chat').replaceChildren();if(!db.history.length){add('سلام! من رایا، دستیار محلی نسخهٔ ۳٫۹٫۷ هستم. سؤالت را بررسی می‌کنم؛ اگر جست‌وجوی اینترنت روشن و اتصال برقرار باشد، برای اطلاعات تازه هم در ویکی‌مدیا و نمایه‌های علمی OpenAlex/Crossref جست‌وجو می‌کنم.','bot',false);return}db.history.slice(-70).forEach(m=>add(m.text,m.who,false))}
+function render(){ $('chat').replaceChildren();if(!db.history.length){add('سلام! من رایا، دستیار محلی نسخهٔ ۴٫۰ هستم. سؤالت را بررسی می‌کنم؛ اگر جست‌وجوی اینترنت روشن و اتصال برقرار باشد، برای اطلاعات تازه هم در ویکی‌مدیا و نمایه‌های علمی OpenAlex/Crossref جست‌وجو می‌کنم.','bot',false);return}db.history.slice(-70).forEach(m=>add(m.text,m.who,false))}
 render();
 function showThinking(){let el=document.createElement('div');el.className='thinking';el.innerHTML='<span class="orbit"></span><span>در حال تحلیل پیام…</span>'; $('chat').append(el);el.scrollIntoView({behavior:'smooth',block:'nearest'});return el}
 function remember(s){db.memory.push({text:s,at:Date.now()});db.memory=db.memory.slice(-400);save()}
@@ -1011,6 +1022,32 @@ $('stopSpeakBtn').onclick=()=>{if('speechSynthesis'in window)speechSynthesis.can
 $('testBtn').onclick=()=>{let tests=[
  ['سلام','سلام! چه موضوعی را می‌خواهی بررسی کنیم؟'],['حالت چطوره؟','من برنامه‌ام'],['چطور برنج درست کنم؟','منظورت را فهمیدم'],['۲ + ۳','۵'],['۲x + ۳ = ۷','x = ۲'],['پایتخت فرانسه کجاست؟','پاریس'],['اگر باران ببارد ولی هیچ ابری نباشد منطقی است؟','ابر باران‌زا ممکن است دورتر باشد'],['ماینکرفت چیست؟','بازی سندباکس'],['۱۷ روز بعد از دوشنبه چه روزی است؟','پنجشنبه'],['اگر ۳ سیب داشته باشم و ۲ تا بردارم چند تا دارم؟','۲ تا پیش توست'],['۱۵ درصد تخفیف از ۲۰۰ چقدر می‌شود؟','۱۷۰'],['چرا پنگوئن پرنده است ولی پرواز نمی‌کند؟','پنگوئن پرنده است'],['چرا آب در فریزر یخ می‌زند؟','گرما از دست می‌دهد']];let lines=tests.map(([q,expected])=>{let a=answerLocal(q);let ok=norm(a).includes(norm(expected));return (ok?'✓ ':'✗ ')+q+' → '+(ok?'قبول':'نیازمند بهبود')});let paraphrases=[['چرا آسمون آبیه؟','آبی'],['علت اینکه آسمان به رنگ آبی دیده می‌شود چیست؟','آبی'],['پایتخت کشور فرانسه کجاست؟','پاریس'],['ماینکرفت چه جور بازی‌ایه؟','سندباکس'],['آب در چه دمایی به جوش می‌آید؟','۱۰۰']];for(const [q,expected] of paraphrases){let a=answerLocal(q);let ok=norm(a).includes(norm(expected));lines.push((ok?'✓ ':'✗ ')+'پارافریز/محاوره: '+q+' → '+(ok?'قبول':'نیازمند بهبود'))}let typoCases=['چرا آسمون ابیه؟','پایتخت فرانسه چیه؟','ماینکرفت چجوری بازی میشه؟'];for(const q of typoCases){let p=understand(q);lines.push('ℹ تحلیل جمله: '+q+' → '+p.frame.questionType+' / '+(p.frame.topic||p.tokens.slice(0,3).join(' ')))}panel('گزارش آزمون داخلی');let list=$('panel').querySelector('.list');let pre=document.createElement('div');pre.style.whiteSpace='pre-wrap';pre.textContent=lines.join('\n')+'\n\nاین آزمون محدود و قاعده‌محور است؛ قبولی آن اثبات هوش عمومی نیست.';list.append(pre)};
 $('clearBtn').onclick=()=>{db.history=[];save();render()};
-restoreRayaAppBackup();
+
+async function showRayaStorageStatus(){
+ const b=$('storageBtn');if(b){b.disabled=true;b.textContent='در حال بررسی…'}
+ try{
+  await rayaBackupChain;
+  let persisted=null,estimate=null,backup=null,localBytes=0;
+  try{persisted=await navigator.storage?.persisted?.();estimate=await navigator.storage?.estimate?.()}catch(_){}
+  try{const d=await openRayaDlDB();backup=await rayaIdbRequest(d.transaction('app','readonly').objectStore('app').get('appState'))}catch(_){}
+  try{localBytes=new Blob([JSON.stringify(db)]).size}catch(_){}
+  const model=await inspectModelCache();
+  const lines=[
+   'گزارش واقعی ذخیره‌سازی رایا',
+   'گفت‌وگو و حافظه در localStorage: '+(localBytes?'قابل خواندن · '+(localBytes/1024).toFixed(1)+' KB':'خالی یا غیرقابل خواندن'),
+   'نسخهٔ پشتیبان جداگانه در IndexedDB: '+(backup?.snapshot?'موجود · '+new Date(backup.updatedAt).toLocaleString('fa-IR'):'پیدا نشد'),
+   'درخواست ماندگاری مرورگر: '+(persisted===true?'تأیید شده':persisted===false?'تأیید نشده':'قابل بررسی نیست'),
+   'فضای مبدأ: '+(estimate?((estimate.usage/1048576).toFixed(1)+' از '+(estimate.quota/1048576).toFixed(1)+' MB'):'اطلاعات در دسترس نیست'),
+   'مدل کامل: '+model.completeBytes/1048576+' MB',
+   'بخش‌های ناقص مدل: '+(model.partialBytes/1048576).toFixed(1)+' MB',
+   'نتیجه: '+(persisted===true?'مرورگر ماندگاری را پذیرفته، اما تضمین همیشگی نیست.':'ذخیره در مرورگر انجام می‌شود، اما حذف‌شدن داده‌ها در آینده ممکن است.')
+  ];
+  panel('وضعیت ذخیره‌سازی و پشتیبان‌گیری');
+  const box=document.createElement('div');box.className='metric';box.style.whiteSpace='pre-wrap';box.textContent=lines.join('\n');$('panel').querySelector('.list')?.append(box);
+ }catch(e){panel('گزارش ذخیره‌سازی');const box=document.createElement('div');box.className='metric';box.textContent='بررسی کامل نشد: '+String(e?.message||e);$('panel').querySelector('.list')?.append(box)}
+ finally{if(b){b.disabled=false;b.textContent='وضعیت ذخیره‌سازی'}}
+}
+$('storageBtn').addEventListener('click',showRayaStorageStatus);
+\nrestoreRayaAppBackup();
 })();
 </script></body></html>
