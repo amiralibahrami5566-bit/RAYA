@@ -758,9 +758,9 @@ async function send(){
  if(busy)return;let q=$('input').value.trim();if(!q&&!pendingFileText)return;$('input').value='';const visibleQ=q||(pendingFileName?'لطفاً فایل پیوست‌شده را خلاصه و بررسی کن.':'');const buddyTask=rayaTaskForQuestion(q,!!pendingFileText||!!pendingFileName);setRayaBuddy(buddyTask[0],buddyTask[1]);add(visibleQ+(pendingFileName?'\nفایل: '+pendingFileName:''),'user');if(pendingFileText){q=(q||'لطفاً فایل پیوست‌شده را خلاصه و بررسی کن.')+'\n\nمحتوای فایل «'+pendingFileName+'» (متن استخراج‌شده):\n'+pendingFileText.slice(0,18000);pendingFileText='';pendingFileName='';const chip=document.getElementById('pendingFileChip');if(chip)chip.remove();}busy=true;$('send').disabled=true;$('status').textContent='◌ تحلیل';let t=showThinking();
  const stages=['تشخیص منظور و صورت‌های نوشتاری…','جدا کردن داده‌ها و فرض‌ها…','بررسی محاسبه و روابط منطقی…','جست‌وجوی دانش در صورت نیاز…','بازبینی پاسخ و آماده‌سازی…'];let step=0;const tick=setInterval(()=>{if(step<stages.length){t.lastElementChild.textContent=stages[step++];$('status').textContent='◌ مرحله '+step+'/۵'}},950);
  try{
-  const result=await answerAsync(q);setRayaBuddy('responding','پاسخ آماده شد');lastAnswer=result;context.lastQuestion=q;context.lastAnswer=result;t.remove();add(result,'bot');
+  const result=await answerAsync(q);setRayaBuddy('responding','پاسخ آماده شد',true);lastAnswer=result;context.lastQuestion=q;context.lastAnswer=result;t.remove();add(result,'bot');
  }catch(e){t.remove();add('در تحلیل پیام خطایی رخ داد؛ لطفاً دوباره امتحان کن.','bot')}
- finally{clearInterval(tick);setRayaBuddy('idle','رایا آماده است');busy=false;$('send').disabled=false;$('status').textContent='● آماده'}
+ finally{clearInterval(tick);if($('rayaBuddy')?.dataset.state!=='responding')setRayaBuddy('idle','رایا آماده است');busy=false;$('send').disabled=false;$('status').textContent='● آماده'}
 }
 // اتصال واقعی کنترل ارسال؛ در نسخهٔ قبلی تابع send تعریف شده بود اما به دکمه وصل نشده بود.
 $('send').addEventListener('click',send);
