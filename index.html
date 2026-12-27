@@ -389,7 +389,7 @@ body{font-size:calc(14px * var(--raya-font-scale))}
   <div class="raya-buddy-tool buddy-game"></div>
   <div class="raya-buddy-tool buddy-file">▤</div>
  </div>
-</div>\n<footer>RAYA 4.0 · Qwen2.5-0.5B · وب چندمنبعی · اتصال Google OAuth</footer>
+</div>\n<footer>RAYA · مدل‌های محلی قابل انتخاب · وب چندمنبعی · اتصال Google OAuth</footer>
 </div>
 <script>
 (()=>{'use strict';
@@ -669,9 +669,15 @@ function shortEvidence(text,query){
 
 // موتور زبانی محلیِ اختیاری؛ مدل از Hugging Face دریافت و در حافظهٔ مرورگر cache می‌شود.
 // این بخش از سرویس پاسخ‌دهی ابری استفاده نمی‌کند. بار اول به اینترنت و فضای ذخیره‌سازی نیاز دارد.
-const LOCAL_MODEL_ID='onnx-community/SmolLM2-135M-Instruct-ONNX-MHA';
-let localGenerator=null,localModelLoading=false,localModelError='';
-const MODEL_READY_KEY='raya_smol135m_model_ready_v1';
+const MODEL_OPTIONS=[
+ {key:'compact',label:'نسخهٔ خیلی کم‌حجم',repo:'onnx-community/SmolLM2-135M-Instruct-ONNX-MHA',dtype:'q8',bytes:137*1024*1024,size:'حدود ۱۳۷ مگابایت',detail:'مدل کوچک برای آزمایش اولیه؛ پاسخ‌های فارسی ممکن است محدود باشند.'},
+ {key:'standard',label:'نسخهٔ ۱۸۱ مگابایتی',repo:'onnx-community/SmolLM2-135M-Instruct-ONNX-MHA',dtype:'q4',bytes:182*1024*1024,size:'حدود ۱۸۱ مگابایت',detail:'همان مدل کوچک با فشرده‌سازی متفاوت؛ برای مقایسهٔ دانلود و اجرا.'},
+ {key:'large',label:'نسخهٔ حدود ۵۰۰ مگابایتی',repo:'onnx-community/Qwen2.5-0.5B-Instruct',dtype:'q8',bytes:512*1024*1024,size:'حدود ۵۱۲ مگابایت',detail:'مدل بزرگ‌تر Qwen؛ دانلود و فضای بیشتری نیاز دارد.'}
+];
+const SELECTED_MODEL_KEY='raya_selected_model_v1';
+let selectedModel=(()=>{try{return MODEL_OPTIONS.find(x=>x.key===localStorage.getItem(SELECTED_MODEL_KEY))||MODEL_OPTIONS[0]}catch(_){return MODEL_OPTIONS[0]}})();
+const modelReadyKey=()=> 'raya_model_ready_'+selectedModel.key+'_v1';
+let localGenerator=null,localModelLoading=false,localModelError='',localModelLoadedKey='';
 const MODEL_CACHE_MARK_KEY='raya_model_cache_audit_v1';
 let modelDevice='';
 let pendingFileText='',pendingFileName='';
@@ -788,7 +794,7 @@ async function rayaChunkGet(key){const d=await openRayaDlDB();return rayaIdbRequ
 async function rayaChunkPut(value){return rayaIdbWrite('chunks',tx=>tx.objectStore('chunks').put(value))}
 async function rayaChunksFor(url){const d=await openRayaDlDB();const all=await rayaIdbRequest(d.transaction('chunks','readonly').objectStore('chunks').getAll());return all.filter(x=>x.url===url).sort((a,b)=>a.start-b.start)}
 async function rayaDeleteChunks(url){return rayaIdbWrite(['chunks','meta'],tx=>{const store=tx.objectStore('chunks'),req=store.getAllKeys();req.onsuccess=()=>{for(const k of req.result)if(String(k).startsWith(url+'::'))store.delete(k);tx.objectStore('meta').delete(url)};return req})}
-function rayaModelUrl(url){return /SmolLM2-135M-Instruct-ONNX-MHA/i.test(String(url))&&/huggingface\.co/i.test(String(url))}
+function rayaModelUrl(url){return /(SmolLM2-135M-Instruct-ONNX-MHA|Qwen2\.5-0\.5B-Instruct)/i.test(String(url))&&/huggingface\.co/i.test(String(url))}
 function rayaChunkKey(url,total,validator,start){return url+'::'+total+'::'+validator+'::'+start}
 function rayaParseContentRange(value){const m=String(value||'').match(/^bytes\s+(\d+)-(\d+)\/(\d+)$/i);return m?{start:Number(m[1]),end:Number(m[2]),total:Number(m[3])}:null}
 function rayaResponseFromChunks(url,meta){
@@ -938,13 +944,13 @@ async function loadLocalModel(ui){
   const cacheBefore=await inspectModelCache();
   if(cacheBefore.partialBytes>0)load.textContent='ادامهٔ دانلود ذخیره‌شده';
   const persistResult=await persistStorage();
-  const fullMainCached=cacheBefore.modelEntries.some(x=>x.complete&&/model_q4(?:f16)?(?:\.onnx)?/i.test(x.url));if(!fullMainCached){let estimate=null;try{estimate=await navigator.storage?.estimate?.()}catch(_){}const free=estimate&&Number.isFinite(estimate.quota)&&Number.isFinite(estimate.usage)?Math.max(0,estimate.quota-estimate.usage):null;const mainPartial=cacheBefore.modelEntries.find(x=>/model_q4(?:f16)?(?:\.onnx)?/i.test(x.url));const needed=mainPartial?Math.max(0,(mainPartial.size||181*1024*1024)-(mainPartial.receivedBytes||0))+70*1024*1024:300*1024*1024;if(free!==null&&free<needed)throw new Error('فضای آزاد گزارش‌شدهٔ مرورگر برای ادامهٔ امن دانلود کافی نیست. فضای موردنیاز تقریبی: '+(needed/1048576).toFixed(0)+' مگابایت؛ فعلاً دانلود را شروع نکردم.');}
+  const selectedEntries=cacheBefore.modelEntries.filter(x=>String(x.url).includes(selectedModel.repo));const selectedFilePattern=selectedModel.dtype==='q8'?/model_quantized\.onnx/i:/model_q4\.onnx/i;const fullMainCached=selectedEntries.some(x=>x.complete&&selectedFilePattern.test(x.url));if(!fullMainCached){let estimate=null;try{estimate=await navigator.storage?.estimate?.()}catch(_){}const free=estimate&&Number.isFinite(estimate.quota)&&Number.isFinite(estimate.usage)?Math.max(0,estimate.quota-estimate.usage):null;const mainPartial=selectedEntries.find(x=>selectedFilePattern.test(x.url));const needed=mainPartial?Math.max(0,(mainPartial.size||selectedModel.bytes)-(mainPartial.receivedBytes||0))+100*1024*1024:selectedModel.bytes+100*1024*1024;if(free!==null&&free<needed)throw new Error('فضای آزاد گزارش‌شدهٔ مرورگر برای دانلود این مدل کافی نیست. فضای موردنیاز تقریبی: '+(needed/1048576).toFixed(0)+' مگابایت؛ فعلاً دانلود را شروع نکردم.');}
   const mod=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
   if(mod.env){mod.env.useBrowserCache=false;mod.env.useCustomCache=true;mod.env.customCache=createRayaModelCache();mod.env.useWasmCache=true;}
   try{await openRayaDlDB()}catch(e){if(!fullMainCached)throw new Error('حافظهٔ IndexedDB برای دانلود قابل ادامه در این مرورگر در دسترس نیست؛ برای جلوگیری از دانلودی که قابل‌بازیابی نباشد، دریافت را شروع نکردم.');rayaDlMode='حافظهٔ مرحله‌ای در دسترس نیست؛ از کش قدیمی استفاده می‌شود.'}
   status.textContent=(cacheBefore.modelEntries.length?'فایل‌هایی از مدل قبلی در کش پیدا شدند؛ تلاش برای بارگذاری مجدد… ':'کش مدل پیدا نشد؛ دریافت اولیه لازم است. ')+persistResult+(persistResult.includes('تأیید نکرد')||persistResult.includes('پشتیبانی نمی‌شود')?' هشدار: ماندگاری پس از بستن Safari تضمین نیست.':'');
   // iOS uses WASM by default to reduce WebGPU-related tab crashes; other supported devices may use WebGPU.
-  let device=(/iPhone|iPad|iPod/i.test(navigator.userAgent)?'wasm':(navigator.gpu?'webgpu':'wasm'));
+  let device=(selectedModel.dtype==='q8'||/iPhone|iPad|iPod/i.test(navigator.userAgent)?'wasm':(navigator.gpu?'webgpu':'wasm'));
   const progress_callback=(x)=>{
    if(!x)return;
    if(x.status!=='progress')return;
@@ -963,8 +969,8 @@ async function loadLocalModel(ui){
   };
   const restoreRayaFetch=installRayaResumableFetch();
   try{
-   try{localGenerator=await mod.pipeline('text-generation',LOCAL_MODEL_ID,{dtype:device==='webgpu'?'q4f16':'q4',device,progress_callback});}
-   catch(firstError){if(device!=='webgpu')throw firstError;status.textContent='شتاب‌دهی گرافیکی پایدار نبود؛ تلاش با پردازنده…';device='wasm';localGenerator=await mod.pipeline('text-generation',LOCAL_MODEL_ID,{dtype:'q4',device,progress_callback});}
+   try{localGenerator=await mod.pipeline('text-generation',selectedModel.repo,{dtype:selectedModel.dtype,device,progress_callback});}
+   catch(firstError){if(device!=='webgpu')throw firstError;status.textContent='شتاب‌دهی گرافیکی پایدار نبود؛ تلاش با پردازنده…';device='wasm';localGenerator=await mod.pipeline('text-generation',selectedModel.repo,{dtype:selectedModel.dtype,device,progress_callback});}
   }finally{restoreRayaFetch()}
   modelDevice=device;
   status.textContent='فایل‌ها بارگذاری شدند؛ در حال آزمایش واقعی پاسخ‌گویی…';
@@ -972,32 +978,56 @@ async function loadLocalModel(ui){
   if(!smoke||smoke.length<2)throw new Error('مدل بارگذاری شد اما آزمون تولید پاسخ ناموفق بود.');
   localModelError='';
   const audit=await inspectModelCache();
-  const cacheVerified=audit.modelEntries.some(x=>x.complete&&/model_q4(?:f16)?(?:\.onnx)?/i.test(x.url))&&audit.completeBytes>50*1024*1024;
-  if(cacheVerified){try{localStorage.setItem(MODEL_READY_KEY,JSON.stringify({model:LOCAL_MODEL_ID,lastSuccessfulInferenceAt:Date.now(),device,cacheEntries:audit.modelEntries.length,cacheBytes:audit.completeBytes,persisted:await navigator.storage?.persisted?.(),cacheVerified:true}));}catch(_){}}
-  else{try{localStorage.removeItem(MODEL_READY_KEY)}catch(_){}}
+  const cacheVerified=audit.modelEntries.some(x=>x.complete&&String(x.url).includes(selectedModel.repo)&&selectedFilePattern.test(x.url))&&audit.completeBytes>50*1024*1024;
+  if(cacheVerified){localModelLoadedKey=selectedModel.key;try{localStorage.setItem(modelReadyKey(),JSON.stringify({model:selectedModel.repo,dtype:selectedModel.dtype,lastSuccessfulInferenceAt:Date.now(),device,cacheEntries:audit.modelEntries.length,cacheBytes:audit.completeBytes,persisted:await navigator.storage?.persisted?.(),cacheVerified:true}));}catch(_){}}
+  else{localModelLoadedKey=selectedModel.key;try{localStorage.removeItem(modelReadyKey())}catch(_){}}
   status.textContent=cacheVerified?'✓ مدل پاسخ آزمایشی داد و فایل‌های مدل در کش مرورگر تأیید شدند ('+(audit.completeBytes/1048576).toFixed(1)+' MB). ماندگاری مطلق در iPhone/Safari تضمین نیست. اجرای فعلی: '+device:'مدل در این نشست پاسخ آزمایشی داد، اما فایل‌های کافی از مدل در کش قابل‌تأیید نیستند؛ ذخیره‌شدن دائمی را موفق اعلام نمی‌کنم.';
   fill.style.width='100%';metrics.textContent='وضعیت: مدل پاسخ آزمایشی تولید کرد. '+rayaDlMode+(rayaDlPersistError?' · هشدار: '+rayaDlPersistError:'')+'.';
   load.textContent='مدل آماده است';load.disabled=true;test.disabled=false;
   $('status').textContent='● مغز هوشمند آماده';
   return true;
- }catch(e){localModelError=String(e?.message||e);localGenerator=null;status.textContent='✕ مدل در این نشست آماده نشد: '+localModelError+' · اگر صفحه بسته شد، دوباره وارد این بخش شو؛ بخش‌های ذخیره‌شده به‌صورت خودکار بررسی و ادامه داده می‌شوند.';load.disabled=false;load.textContent='تلاش دوباره / ادامه از حافظه';$('status').textContent='● آماده؛ مدل بارگذاری نشده';return false;}
+ }catch(e){localModelError=String(e?.message||e);localGenerator=null;localModelLoadedKey='';status.textContent='✕ مدل در این نشست آماده نشد: '+localModelError+' · اگر صفحه بسته شد، دوباره وارد این بخش شو؛ بخش‌های ذخیره‌شده به‌صورت خودکار بررسی و ادامه داده می‌شوند.';load.disabled=false;load.textContent='تلاش دوباره / ادامه از حافظه';$('status').textContent='● آماده؛ مدل بارگذاری نشده';return false;}
  finally{localModelLoading=false;}
 }
 $('modelBtn').onclick=()=>{
- const list=panel('وضعیت مغز هوشمند و دانلود مدل');
- const note=document.createElement('div');note.className='metric';note.textContent='مدل آزمایشی سبک: SmolLM2-135M-Instruct · فایل اصلی Q4 حدود ۱۸۱ مگابایت است؛ برای فایل‌های جانبی و حافظهٔ اجرا حدود ۳۰۰ مگابایت فضای آزاد پیشنهاد می‌شود. این مدل کوچک عمدتاً برای آزمون بارگذاری و اجرای محلی است و کیفیت فارسی آن محدودتر از مدل بزرگ‌تر خواهد بود. دانلود مدل به بخش‌های ۴ مگابایتی تقسیم می‌شود و هر بخش پس از دریافت در IndexedDB ذخیره می‌شود؛ اگر Safari و سرور Range را پشتیبانی کنند، پس از بسته‌شدن یا خاموش‌شدن گوشی بخش‌های ذخیره‌شده دوباره دانلود نمی‌شوند. اگر Range پشتیبانی نشود، فایل کامل پس از پایان در کش مرورگر نگهداری می‌شود. ذخیره‌سازی پایدار در iPhone تضمین مطلق ندارد.';list.append(note);const persistBtn=document.createElement('button');persistBtn.type='button';persistBtn.textContent='درخواست حفظ فضای ذخیره‌سازی';persistBtn.onclick=async()=>{persistBtn.disabled=true;persistBtn.textContent='در حال بررسی…';const result=await persistStorage();persistBtn.disabled=false;persistBtn.textContent='درخواست حفظ فضای ذخیره‌سازی';storageInfo.textContent=result+' اگر مرورگر نپذیرد، دانلود همچنان ممکن است اما ماندگاری کامل تضمین نمی‌شود.'};list.append(persistBtn);
- const storageInfo=document.createElement('div');storageInfo.className='metric';storageInfo.textContent='در حال بررسی Cache Storage…';list.append(storageInfo);(async()=>{try{const persisted=await navigator.storage?.persisted?.();const estimate=await navigator.storage?.estimate?.();const audit=await inspectModelCache();storageInfo.textContent='HTTPS امن: '+(window.isSecureContext?'بله':'خیر؛ دانلود مدل مسدود می‌شود')+' · ذخیره‌سازی پایدار: '+(persisted?'تأیید شده':'تأیید نشده')+' · فایل‌های کامل: '+audit.modelEntries.filter(x=>x.complete).length+' · بخش‌های ذخیره‌شده: '+(audit.bytes/1048576).toFixed(1)+' MB · بخش‌های ناقص: '+(audit.partialBytes/1048576).toFixed(1)+' MB'+(estimate?' · کل فضای مبدأ: '+(estimate.usage/1048576).toFixed(1)+' / '+(estimate.quota/1048576).toFixed(0)+' MB':'')+' · روش دانلود: '+rayaDlMode+(audit.error?' · خطای بررسی: '+audit.error:'');}catch(_){storageInfo.textContent='وضعیت ذخیره‌سازی این مرورگر قابل بررسی نیست.'}})();
- const saved=(()=>{try{return JSON.parse(localStorage.getItem(MODEL_READY_KEY)||'null')}catch(_){return null}})();
- const status=document.createElement('div');status.className='entry';status.textContent=localGenerator?'✓ مدل در حافظهٔ فعلی آماده است.':saved?.cacheVerified?'قبلاً آزمون موفق داشته و کش آن ثبت شده؛ اکنون باید دوباره بررسی و بارگذاری شود. نشانگر قبلی به‌تنهایی اثبات وجود فایل نیست.':'مدل هنوز در این نشست تأیید نشده است.';list.append(status);
+ const list=panel('انتخاب مدل مغز هوشمند');
+ const intro=document.createElement('div');intro.className='metric';intro.textContent='اول مدل موردنظرت را انتخاب کن؛ فقط همان مدل دانلود می‌شود. دانلود به‌صورت مرحله‌ای ذخیره می‌شود تا در صورت پشتیبانی مرورگر، امکان ادامه پس از قطع‌شدن وجود داشته باشد.';list.append(intro);
+ const choices=document.createElement('div');choices.className='tools';list.append(choices);
+ const status=document.createElement('div');status.className='entry';list.append(status);
  const track=document.createElement('div');track.className='progressTrack';const fill=document.createElement('div');fill.className='progressFill';track.append(fill);list.append(track);
- const metrics=document.createElement('div');metrics.className='metric';metrics.textContent='سرعت دریافت و پیشرفت کل نمایش داده می‌شود. اگر دانلود قطع شود، بخش‌های ذخیره‌شده برای ادامه نگه داشته می‌شوند.';list.append(metrics);
- const load=document.createElement('button');load.className='primary';load.textContent=localGenerator?'مدل آماده است':saved?.cacheVerified?'بررسی کش و بارگذاری مجدد':'بررسی کش و دانلود در صورت نیاز';load.disabled=!!localGenerator;list.append(load);
+ const metrics=document.createElement('div');metrics.className='metric';list.append(metrics);
+ const load=document.createElement('button');load.className='primary';list.append(load);
  const test=document.createElement('button');test.textContent='آزمون فارسی مدل';test.disabled=!localGenerator;list.append(test);
- const ui={status,load,test,fill,metrics};load.onclick=()=>loadLocalModel(ui);
- test.onclick=async()=>{test.disabled=true;test.textContent='در حال آزمون…';try{const a=await generateWithLocalModel('سلام. به فارسی توضیح بده چرا آسمان روز آبی دیده می‌شود.');add('آزمون واقعی مدل محلی:\n'+(a||'مدل پاسخ متنی تولید نکرد.'),'bot')}catch(e){add('آزمون مدل خطا داد: '+String(e?.message||e),'bot')}finally{test.disabled=false;test.textContent='آزمون فارسی مدل'}};
- if(localGenerator){fill.style.width='100%';metrics.textContent='مدل در حافظهٔ فعلی آماده است. موتور: '+(modelDevice||'نامشخص')+'.'}
+ const storageInfo=document.createElement('div');storageInfo.className='metric';storageInfo.textContent='در حال بررسی وضعیت ذخیره‌سازی…';list.append(storageInfo);
+ const persistBtn=document.createElement('button');persistBtn.type='button';persistBtn.textContent='درخواست حفظ فضای ذخیره‌سازی';list.append(persistBtn);
+ const ui={status,load,test,fill,metrics};
+ function refreshStatus(){
+  const ready=localGenerator&&localModelLoadedKey===selectedModel.key;
+  status.textContent=ready?'✓ همین مدل در حافظهٔ فعلی آماده است.':'مدل انتخاب‌شده: '+selectedModel.label+' · هنوز در این نشست بارگذاری نشده است.';
+  load.disabled=!!ready;load.textContent=ready?'مدل آماده است':'انتخاب شد؛ بررسی کش و شروع دانلود';
+  test.disabled=!ready;fill.style.width=ready?'100%':'0%';
+  metrics.textContent=selectedModel.detail+' · حجم فایل اصلی: '+selectedModel.size+' · فضای آزاد پیشنهادی با فایل‌های جانبی: حدود '+Math.ceil(selectedModel.bytes/1048576+100)+' مگابایت.';
+ }
+ async function chooseModel(option){
+  if(localModelLoading)return;
+  if(localGenerator&&localModelLoadedKey!==option.key){
+   try{if(typeof localGenerator.dispose==='function')await localGenerator.dispose()}catch(_){}
+   localGenerator=null;localModelLoadedKey='';
+  }
+  selectedModel=option;try{localStorage.setItem(SELECTED_MODEL_KEY,option.key)}catch(_){}
+  [...choices.children].forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.key===option.key)));
+  refreshStatus();
+ }
+ MODEL_OPTIONS.forEach(option=>{
+  const b=document.createElement('button');b.type='button';b.dataset.key=option.key;b.textContent=option.label+' · '+option.size;b.setAttribute('aria-pressed',String(selectedModel.key===option.key));b.onclick=()=>chooseModel(option);choices.append(b);
+ });
+ refreshStatus();
+ load.onclick=()=>loadLocalModel(ui);
+ test.onclick=async()=>{test.disabled=true;test.textContent='در حال آزمون…';try{const a=await generateWithLocalModel('سلام. به فارسی توضیح بده چرا آسمان روز آبی دیده می‌شود.');add('آزمون واقعی مدل محلی ('+selectedModel.label+'):\n'+(a||'مدل پاسخ متنی تولید نکرد.'),'bot')}catch(e){add('آزمون مدل خطا داد: '+String(e?.message||e),'bot')}finally{test.disabled=!(localGenerator&&localModelLoadedKey===selectedModel.key);test.textContent='آزمون فارسی مدل'}};
+ persistBtn.onclick=async()=>{persistBtn.disabled=true;persistBtn.textContent='در حال بررسی…';const result=await persistStorage();persistBtn.disabled=false;persistBtn.textContent='درخواست حفظ فضای ذخیره‌سازی';storageInfo.textContent=result+' اگر مرورگر نپذیرد، دانلود همچنان ممکن است اما ماندگاری کامل تضمین نمی‌شود.'};
+ (async()=>{try{const persisted=await navigator.storage?.persisted?.();const estimate=await navigator.storage?.estimate?.();const audit=await inspectModelCache();storageInfo.textContent='HTTPS امن: '+(window.isSecureContext?'بله':'خیر')+' · ذخیره‌سازی پایدار: '+(persisted?'تأیید شده':'تأیید نشده')+' · فایل‌های کامل همهٔ مدل‌ها: '+audit.modelEntries.filter(x=>x.complete).length+' · بخش‌های ذخیره‌شده: '+(audit.bytes/1048576).toFixed(1)+' MB'+(estimate?' · مصرف فضای مبدأ: '+(estimate.usage/1048576).toFixed(1)+' / '+(estimate.quota/1048576).toFixed(0)+' MB':'');}catch(_){storageInfo.textContent='وضعیت ذخیره‌سازی این مرورگر قابل بررسی نیست.'}})();
 };
-$('capBtn').onclick=()=>{const list=panel('قابلیت‌های واقعی این نسخه');const rows=[['مکالمهٔ متنی فارسی','با مدل Qwen2.5-0.5B؛ کیفیت فارسی محدودیت دارد و باید روی دستگاه سنجیده شود.'],['شخصیت سه‌بعدی رایا','ربات سه‌بعدی سبک با CSS و انیمیشن؛ مدل سه‌بعدی مستقل یا هوش تصویری نیست.'],['پروفایل ورود','نام نمایشی محلی روی همین مرورگر؛ ورود امن با حساب و رمز عبور نیست.'],['گفتار و شنیدن','خواندن پاسخ با صدای مرورگر و دریافت گفتار فارسی در مرورگرهای سازگار؛ وابسته به پشتیبانی دستگاه و مجوز میکروفون.'],['توضیح درس و پرسش‌وپاسخ','برای توضیح موضوعات و کمک آموزشی؛ پاسخ‌ها ممکن است اشتباه باشند.'],['خلاصه‌سازی فایل متنی','فایل‌های TXT، MD، CSV، JSON، HTML، JS، CSS، PY، XML و LOG تا ۱ مگابایت.'],['ترجمه و بازنویسی','برای متن‌های کوتاه و متوسط.'],['کمک برنامه‌نویسی','تولید و توضیح کد؛ اجرای کد در برنامه وجود ندارد.'],['حافظه و یادآوری','ذخیرهٔ محلی در مرورگر؛ وابسته به حفظ داده‌های سایت.'],['اتصال گوگل','Gmail، Drive و Calendar از طریق OAuth؛ نیازمند Client ID و HTTPS. توکن فقط در نشست فعلی نگهداری می‌شود.'],['جست‌وجوی چندمنبعی','ویکی‌مدیا + نمایه‌های علمی OpenAlex و Crossref؛ نه کل وب.'],['تشخیص و فهم تصویر','وجود ندارد و کنترل تصویر حذف شده است.'],['فایل PDF و Word','در این نسخه خواندن مستقیم آن‌ها پشتیبانی نمی‌شود.']];rows.forEach(([a,b])=>{const e=document.createElement('div');e.className='entry';e.style.display='block';const strong=document.createElement('b');strong.textContent=a;const d=document.createElement('div');d.className='metric';d.textContent=b;e.append(strong,d);list.append(e)});};
+$('capBtn').onclick=()=>{const list=panel('قابلیت‌های واقعی این نسخه');const rows=[['مکالمهٔ متنی فارسی','با یکی از سه مدل محلی انتخابی؛ کیفیت فارسی هر مدل باید روی دستگاه آزموده شود.'],['شخصیت سه‌بعدی رایا','ربات سه‌بعدی سبک با CSS و انیمیشن؛ مدل سه‌بعدی مستقل یا هوش تصویری نیست.'],['پروفایل ورود','نام نمایشی محلی روی همین مرورگر؛ ورود امن با حساب و رمز عبور نیست.'],['گفتار و شنیدن','خواندن پاسخ با صدای مرورگر و دریافت گفتار فارسی در مرورگرهای سازگار؛ وابسته به پشتیبانی دستگاه و مجوز میکروفون.'],['توضیح درس و پرسش‌وپاسخ','برای توضیح موضوعات و کمک آموزشی؛ پاسخ‌ها ممکن است اشتباه باشند.'],['خلاصه‌سازی فایل متنی','فایل‌های TXT، MD، CSV، JSON، HTML، JS، CSS، PY، XML و LOG تا ۱ مگابایت.'],['ترجمه و بازنویسی','برای متن‌های کوتاه و متوسط.'],['کمک برنامه‌نویسی','تولید و توضیح کد؛ اجرای کد در برنامه وجود ندارد.'],['حافظه و یادآوری','ذخیرهٔ محلی در مرورگر؛ وابسته به حفظ داده‌های سایت.'],['اتصال گوگل','Gmail، Drive و Calendar از طریق OAuth؛ نیازمند Client ID و HTTPS. توکن فقط در نشست فعلی نگهداری می‌شود.'],['جست‌وجوی چندمنبعی','ویکی‌مدیا + نمایه‌های علمی OpenAlex و Crossref؛ نه کل وب.'],['تشخیص و فهم تصویر','وجود ندارد و کنترل تصویر حذف شده است.'],['فایل PDF و Word','در این نسخه خواندن مستقیم آن‌ها پشتیبانی نمی‌شود.']];rows.forEach(([a,b])=>{const e=document.createElement('div');e.className='entry';e.style.display='block';const strong=document.createElement('b');strong.textContent=a;const d=document.createElement('div');d.className='metric';d.textContent=b;e.append(strong,d);list.append(e)});};
 
 
 const RAYA_APPEARANCE_KEY='raya_appearance_v1';
