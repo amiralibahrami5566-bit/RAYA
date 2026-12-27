@@ -499,12 +499,13 @@ function openRayaDlDB(){
  return rayaDlDbPromise;
 }
 function rayaIdbRequest(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('خطای IndexedDB'))})}
+async function rayaIdbWrite(storeNames,action){const d=await openRayaDlDB();return new Promise((resolve,reject)=>{const tx=d.transaction(storeNames,'readwrite');let request;tx.oncomplete=()=>resolve(request?.result);tx.onerror=()=>reject(tx.error||new Error('ثبت اطلاعات در IndexedDB ناموفق بود.'));tx.onabort=()=>reject(tx.error||new Error('تراکنش IndexedDB لغو شد.'));try{request=action(tx)}catch(e){try{tx.abort()}catch(_){}reject(e)}})}
 async function rayaMetaGet(url){const d=await openRayaDlDB();return rayaIdbRequest(d.transaction('meta','readonly').objectStore('meta').get(url))}
-async function rayaMetaPut(value){const d=await openRayaDlDB();return rayaIdbRequest(d.transaction('meta','readwrite').objectStore('meta').put(value))}
+async function rayaMetaPut(value){return rayaIdbWrite('meta',tx=>tx.objectStore('meta').put(value))}
 async function rayaChunkGet(key){const d=await openRayaDlDB();return rayaIdbRequest(d.transaction('chunks','readonly').objectStore('chunks').get(key))}
-async function rayaChunkPut(value){const d=await openRayaDlDB();return rayaIdbRequest(d.transaction('chunks','readwrite').objectStore('chunks').put(value))}
+async function rayaChunkPut(value){return rayaIdbWrite('chunks',tx=>tx.objectStore('chunks').put(value))}
 async function rayaChunksFor(url){const d=await openRayaDlDB();const all=await rayaIdbRequest(d.transaction('chunks','readonly').objectStore('chunks').getAll());return all.filter(x=>x.url===url).sort((a,b)=>a.start-b.start)}
-async function rayaDeleteChunks(url){const d=await openRayaDlDB();const tx=d.transaction(['chunks','meta'],'readwrite');const store=tx.objectStore('chunks');const all=await rayaIdbRequest(store.getAllKeys());for(const k of all)if(String(k).startsWith(url+'::'))store.delete(k);tx.objectStore('meta').delete(url);return new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+async function rayaDeleteChunks(url){return rayaIdbWrite(['chunks','meta'],tx=>{const store=tx.objectStore('chunks'),req=store.getAllKeys();req.onsuccess=()=>{for(const k of req.result)if(String(k).startsWith(url+'::'))store.delete(k);tx.objectStore('meta').delete(url)};return req})}
 function rayaModelUrl(url){return /Qwen2\.5-0\.5B-Instruct/i.test(String(url))&&/huggingface\.co/i.test(String(url))}
 function rayaChunkKey(url,total,validator,start){return url+'::'+total+'::'+validator+'::'+start}
 function rayaParseContentRange(value){const m=String(value||'').match(/^bytes\s+(\d+)-(\d+)\/(\d+)$/i);return m?{start:Number(m[1]),end:Number(m[2]),total:Number(m[3])}:null}
@@ -532,7 +533,7 @@ function createRayaModelCache(){
     if(meta&&meta.total&&meta.chunkSize){
      const chunks=await rayaChunksFor(url),count=Math.ceil(meta.total/meta.chunkSize);
      const complete=chunks.length===count&&chunks.every((x,i)=>x.start===i*meta.chunkSize);
-     if(complete){if(!meta.complete){meta.complete=true;meta.updatedAt=Date.now();await rayaMetaPut(meta)}rayaDlMode='فایل کامل از IndexedDB بازیابی شد';return rayaResponseFromChunks(url,meta)}
+     if(complete){if(!meta.complete){meta.complete=true;meta.updatedAt=Date.now();try{await rayaMetaPut(meta)}catch(e){rayaDlPersistError='بخش‌ها کامل‌اند اما ثبت نشانگر نهایی ناموفق بود.'}}rayaDlMode='فایل کامل از IndexedDB بازیابی شد';return rayaResponseFromChunks(url,meta)}
     }
    }catch(_){}
    try{const legacy=await caches.match(url);if(legacy)rayaDlMode='فایل کامل از کش قبلی مرورگر بازیابی شد';return legacy}catch(_){return undefined}
@@ -545,8 +546,9 @@ function createRayaModelCache(){
     const c=await caches.open('raya-model-fallback-v1');await c.put(url,response.clone());rayaDlMode='Range در دسترس نبود؛ فایل کامل در کش مرورگر ذخیره شد.';return;
    }
    const chunks=await rayaChunksFor(url),count=Math.ceil(meta.total/meta.chunkSize);
-   meta.complete=chunks.length===count&&chunks.every((x,i)=>x.start===i*meta.chunkSize);meta.updatedAt=Date.now();await rayaMetaPut(meta);
-   if(!meta.complete){const c=await caches.open('raya-model-fallback-v1');await c.put(url,response.clone());await rayaDeleteChunks(url);rayaDlPersistError='ذخیرهٔ مرحله‌ای کامل نشد؛ نسخهٔ کامل در کش مرورگر ذخیره شد.'}
+   meta.complete=chunks.length===count&&chunks.every((x,i)=>x.start===i*meta.chunkSize);meta.updatedAt=Date.now();
+   try{await rayaMetaPut(meta)}catch(e){rayaDlPersistError='ثبت وضعیت نهایی فایل در IndexedDB ناموفق بود.'}
+   if(!meta.complete){const c=await caches.open('raya-model-fallback-v1');await c.put(url,response.clone());try{await rayaDeleteChunks(url)}catch(_){}rayaDlPersistError='ذخیرهٔ مرحله‌ای کامل نشد؛ نسخهٔ کامل در کش مرورگر ذخیره شد.'}
   }
  };
 }
@@ -613,7 +615,7 @@ function installRayaResumableFetch(){
 }
 async function queueRayaAppBackup(){
  const snapshot=JSON.stringify(db),updatedAt=db.updatedAt||Date.now();
- const write=rayaBackupChain.then(async()=>{const d=await openRayaDlDB();await rayaIdbRequest(d.transaction('app','readwrite').objectStore('app').put({id:'appState',snapshot,updatedAt}));});
+ const write=rayaBackupChain.then(async()=>{const d=await openRayaDlDB();await rayaIdbWrite('app',tx=>tx.objectStore('app').put({id:'appState',snapshot,updatedAt}));});
  rayaBackupChain=write.catch(()=>{});
  return write.then(()=>true,()=>false);
 }
