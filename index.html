@@ -499,7 +499,7 @@ function openRayaDlDB(){
  return rayaDlDbPromise;
 }
 function rayaIdbRequest(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('خطای IndexedDB'))})}
-async function rayaIdbWrite(storeNames,action){const d=await openRayaDlDB();return new Promise((resolve,reject)=>{const tx=d.transaction(storeNames,'readwrite');let request;tx.oncomplete=()=>resolve(request?.result);tx.onerror=()=>reject(tx.error||new Error('ثبت اطلاعات در IndexedDB ناموفق بود.'));tx.onabort=()=>reject(tx.error||new Error('تراکنش IndexedDB لغو شد.'));try{request=action(tx)}catch(e){try{tx.abort()}catch(_){}reject(e)}})}
+async function rayaIdbWrite(storeNames,action){const d=await openRayaDlDB();return new Promise((resolve,reject)=>{let tx;try{tx=d.transaction(storeNames,'readwrite',{durability:'strict'})}catch(_){tx=d.transaction(storeNames,'readwrite')}let request;tx.oncomplete=()=>resolve(request?.result);tx.onerror=()=>reject(tx.error||new Error('ثبت اطلاعات در IndexedDB ناموفق بود.'));tx.onabort=()=>reject(tx.error||new Error('تراکنش IndexedDB لغو شد.'));try{request=action(tx)}catch(e){try{tx.abort()}catch(_){}reject(e)}})}
 async function rayaMetaGet(url){const d=await openRayaDlDB();return rayaIdbRequest(d.transaction('meta','readonly').objectStore('meta').get(url))}
 async function rayaMetaPut(value){return rayaIdbWrite('meta',tx=>tx.objectStore('meta').put(value))}
 async function rayaChunkGet(key){const d=await openRayaDlDB();return rayaIdbRequest(d.transaction('chunks','readonly').objectStore('chunks').get(key))}
