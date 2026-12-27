@@ -532,10 +532,10 @@ function createRayaModelCache(){
     if(meta&&meta.total&&meta.chunkSize){
      const chunks=await rayaChunksFor(url),count=Math.ceil(meta.total/meta.chunkSize);
      const complete=chunks.length===count&&chunks.every((x,i)=>x.start===i*meta.chunkSize);
-     if(complete){if(!meta.complete){meta.complete=true;meta.updatedAt=Date.now();await rayaMetaPut(meta)}return rayaResponseFromChunks(url,meta)}
+     if(complete){if(!meta.complete){meta.complete=true;meta.updatedAt=Date.now();await rayaMetaPut(meta)}rayaDlMode='فایل کامل از IndexedDB بازیابی شد';return rayaResponseFromChunks(url,meta)}
     }
    }catch(_){}
-   try{return await caches.match(url)}catch(_){return undefined}
+   try{const legacy=await caches.match(url);if(legacy)rayaDlMode='فایل کامل از کش قبلی مرورگر بازیابی شد';return legacy}catch(_){return undefined}
   },
   async put(input,response){
    const url=typeof input==='string'?input:input?.url||String(input);
@@ -621,20 +621,25 @@ async function restoreRayaAppBackup(){
 }
 
 async function inspectModelCache(){
- const report={available:!!(window.isSecureContext&&'indexedDB'in window),cacheNames:['raya-download-v2'],modelEntries:[],bytes:0,completeBytes:0,partialBytes:0};
+ const report={available:!!(window.isSecureContext&&('indexedDB'in window||'caches'in window)),cacheNames:[],modelEntries:[],bytes:0,completeBytes:0,partialBytes:0};
  if(!report.available)return report;
  try{
-  await openRayaDlDB();const d=await openRayaDlDB();
-  const metas=await rayaIdbRequest(d.transaction('meta','readonly').objectStore('meta').getAll());
-  for(const meta of metas){if(!rayaModelUrl(meta.url))continue;const chunks=await rayaChunksFor(meta.url),receivedBytes=chunks.reduce((n,x)=>n+(Number(x.size)||x.blob?.size||0),0),count=Math.ceil(meta.total/meta.chunkSize),complete=chunks.length===count&&chunks.every((x,i)=>x.start===i*meta.chunkSize);
-   report.modelEntries.push({url:meta.url,size:meta.total,receivedBytes,complete,cache:'IndexedDB'});
-   report.bytes+=receivedBytes;if(complete){report.completeBytes+=meta.total;if(meta.complete!==true){meta.complete=true;await rayaMetaPut(meta)}}else report.partialBytes+=receivedBytes;
+  if('indexedDB'in window){
+   await openRayaDlDB();const d=await openRayaDlDB();
+   const metas=await rayaIdbRequest(d.transaction('meta','readonly').objectStore('meta').getAll());
+   for(const meta of metas){if(!rayaModelUrl(meta.url))continue;const chunks=await rayaChunksFor(meta.url),receivedBytes=chunks.reduce((n,x)=>n+(Number(x.size)||x.blob?.size||0),0),count=Math.ceil(meta.total/meta.chunkSize),complete=chunks.length===count&&chunks.every((x,i)=>x.start===i*meta.chunkSize);
+    report.modelEntries.push({url:meta.url,size:meta.total,receivedBytes,complete,cache:'IndexedDB'});
+    report.bytes+=receivedBytes;if(complete){report.completeBytes+=meta.total;if(meta.complete!==true){meta.complete=true;await rayaMetaPut(meta)}}else report.partialBytes+=receivedBytes;
+   }
   }
+ }catch(e){report.error='IndexedDB: '+String(e?.message||e)}
+ try{
   if('caches'in window){
    const names=await caches.keys();report.cacheNames.push(...names);
    for(const name of names){const c=await caches.open(name),reqs=await c.keys();for(const req of reqs){const url=req.url||'';if(!rayaModelUrl(url)||report.modelEntries.some(x=>x.url===url))continue;const res=await c.match(req);let size=Number(res?.headers?.get('content-length'))||0;if(!size&&res){try{size=(await res.clone().blob()).size}catch(_){}}if(size){report.modelEntries.push({url,size,receivedBytes:size,complete:true,cache:name});report.bytes+=size;report.completeBytes+=size;}}}
   }
- }catch(e){report.error=String(e?.message||e)}return report;
+ }catch(e){report.error=(report.error?report.error+' · ':'')+'Cache API: '+String(e?.message||e)}
+ return report;
 }
 async function persistStorage(){let result='درخواست ذخیره‌سازی دائمی پشتیبانی نمی‌شود.';try{if(navigator.storage?.persist){const ok=await navigator.storage.persist();result=ok?'مرورگر ذخیره‌سازی پایدار را پذیرفت.':'مرورگر ذخیره‌سازی پایدار را تأیید نکرد.'}}catch(e){result='بررسی ذخیره‌سازی ناموفق بود: '+e.message}return result}
 async function loadLocalModel(ui){
