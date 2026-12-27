@@ -1,0 +1,10 @@
+{
+  "name": "RAYA Offline AI",
+  "short_name": "RAYA",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#080d19",
+  "theme_color": "#0b1020",
+  "lang": "fa",
+  "dir": "rtl"
+}
