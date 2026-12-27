@@ -149,7 +149,7 @@ function saveSkills(){try{localStorage.setItem(RAYA_SKILLS_KEY,JSON.stringify(cu
 function saveProjects(){try{localStorage.setItem(RAYA_PROJECTS_KEY,JSON.stringify(rayaProjects))}catch(e){alert('ذخیرهٔ پروژه انجام نشد.')}}
 function safeText(v){return String(v||'').replace(/[<>]/g,'').trim()}
 
-function save(){db.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(db));queueRayaAppBackup();return true}catch(firstError){try{db.history=(db.history||[]).slice(-25);db.updatedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(db));queueRayaAppBackup();return true}catch(secondError){window.__rayaStorageSaveFailed=true;const s=document.getElementById('status');if(s)s.textContent='⚠ حافظهٔ اصلی پر است؛ در حال تلاش برای پشتیبان‌گیری جداگانه…';queueRayaAppBackup().then(()=>{const x=document.getElementById('status');if(x)x.textContent='✓ نسخهٔ پشتیبان گفت‌وگو در IndexedDB ذخیره شد.'}).catch(()=>{const x=document.getElementById('status');if(x)x.textContent='⚠ ذخیره‌سازی اصلی و پشتیبان ناموفق بود؛ داده‌های این نشست ممکن است از دست بروند.'});return false}}}
+function save(){db.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(db));queueRayaAppBackup();return true}catch(firstError){try{db.history=(db.history||[]).slice(-25);db.updatedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(db));queueRayaAppBackup();return true}catch(secondError){window.__rayaStorageSaveFailed=true;const s=document.getElementById('status');if(s)s.textContent='⚠ حافظهٔ اصلی پر است؛ در حال تلاش برای پشتیبان‌گیری جداگانه…';queueRayaAppBackup().then(ok=>{const x=document.getElementById('status');if(x)x.textContent=ok?'✓ نسخهٔ پشتیبان گفت‌وگو در IndexedDB ذخیره شد.':'⚠ ذخیره‌سازی اصلی و پشتیبان ناموفق بود؛ داده‌های این نشست ممکن است از دست بروند.'});return false}}}
 const digitMap={'۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
 const norm=s=>String(s||'').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/ۀ/g,'ه').replace(/ؤ/g,'و').replace(/أ|إ/g,'ا').replace(/[۰-۹٠-٩]/g,d=>digitMap[d]).replace(/[\u200c\u200f\ufeff]/g,' ').replace(/[؟?!.,،؛:()\[\]«»"'`]/g,' ').replace(/\s+/g,' ').trim();
 const faNum=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
@@ -613,8 +613,9 @@ function installRayaResumableFetch(){
 }
 async function queueRayaAppBackup(){
  const snapshot=JSON.stringify(db),updatedAt=db.updatedAt||Date.now();
- rayaBackupChain=rayaBackupChain.then(async()=>{const d=await openRayaDlDB();await rayaIdbRequest(d.transaction('app','readwrite').objectStore('app').put({id:'appState',snapshot,updatedAt}));}).catch(()=>{});
- return rayaBackupChain;
+ const write=rayaBackupChain.then(async()=>{const d=await openRayaDlDB();await rayaIdbRequest(d.transaction('app','readwrite').objectStore('app').put({id:'appState',snapshot,updatedAt}));});
+ rayaBackupChain=write.catch(()=>{});
+ return write.then(()=>true,()=>false);
 }
 async function restoreRayaAppBackup(){
  try{const d=await openRayaDlDB(),backup=await rayaIdbRequest(d.transaction('app','readonly').objectStore('app').get('appState'));if(!backup?.snapshot||Number(backup.updatedAt)<=Number(db.updatedAt||0))return;const recovered=JSON.parse(backup.snapshot);if(!recovered||!Array.isArray(recovered.history))return;db=recovered;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(_){}render();const st=$('status');if(st)st.textContent='✓ گفت‌وگو و حافظه از نسخهٔ پشتیبان بازیابی شد.';}catch(_){}
@@ -636,7 +637,7 @@ async function inspectModelCache(){
  try{
   if('caches'in window){
    const names=await caches.keys();report.cacheNames.push(...names);
-   for(const name of names){const c=await caches.open(name),reqs=await c.keys();for(const req of reqs){const url=req.url||'';if(!rayaModelUrl(url)||report.modelEntries.some(x=>x.url===url))continue;const res=await c.match(req);let size=Number(res?.headers?.get('content-length'))||0;if(!size&&res){try{size=(await res.clone().blob()).size}catch(_){}}if(size){report.modelEntries.push({url,size,receivedBytes:size,complete:true,cache:name});report.bytes+=size;report.completeBytes+=size;}}}
+   for(const name of names){const c=await caches.open(name),reqs=await c.keys();for(const req of reqs){const url=req.url||'';if(!rayaModelUrl(url))continue;const res=await c.match(req);let size=Number(res?.headers?.get('content-length'))||0;if(!size&&res){try{size=(await res.clone().blob()).size}catch(_){}}if(size){const existingIndex=report.modelEntries.findIndex(x=>x.url===url);if(existingIndex>=0){const old=report.modelEntries[existingIndex];if(old.complete)continue;report.bytes-=old.receivedBytes||0;report.partialBytes=Math.max(0,report.partialBytes-(old.receivedBytes||0));report.modelEntries.splice(existingIndex,1)}report.modelEntries.push({url,size,receivedBytes:size,complete:true,cache:name});report.bytes+=size;report.completeBytes+=size;}}}
   }
  }catch(e){report.error=(report.error?report.error+' · ':'')+'Cache API: '+String(e?.message||e)}
  return report;
@@ -660,7 +661,9 @@ async function loadLocalModel(ui){
   // iOS uses WASM by default to reduce WebGPU-related tab crashes; other supported devices may use WebGPU.
   let device=(/iPhone|iPad|iPod/i.test(navigator.userAgent)?'wasm':(navigator.gpu?'webgpu':'wasm'));
   const progress_callback=(x)=>{
-   if(!x||x.status!=='progress')return;
+   if(!x)return;
+   if(x.status==='progress_total'){const overall=Math.max(0,Math.min(100,Number(x.progress)||0));fill.style.width=overall+'%';metrics.textContent='پیشرفت کل دریافت مدل: '+Math.round(overall)+'٪';status.textContent='در حال دریافت و آماده‌سازی همهٔ فایل‌های مدل…';return}
+   if(x.status!=='progress')return;
    const file=x.file||'فایل مدل',loaded=Number(x.loaded)||0,total=Number(x.total)||0;
    if(total)seen.set(file,{loaded:Math.min(loaded,total),total});
    const aggregateLoaded=[...seen.values()].reduce((sum,v)=>sum+v.loaded,0);
