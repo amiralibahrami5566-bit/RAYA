@@ -32,26 +32,21 @@ footer{padding:10px 0 18px;text-align:center;color:#65728c;font-size:10px}
 <div class="app">
 <header>
  <div class="brand"><div class="mark"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M32 7c-5 10-17 13-21 25 8-4 14-3 19 2-1-10 4-17 2-27Z" fill="#68e0dc"/><path d="M34 8c2 11 14 15 19 27-8-4-14-2-19 4 2-11-3-19 0-31Z" fill="#9b8cff"/><path d="M31 25c-8 9-9 20 1 31 10-10 10-22-1-31Z" fill="#ffc979"/><path d="M19 43c6 2 9 5 13 13 4-8 8-11 14-13" stroke="#d8eaff" stroke-width="2.5" stroke-linecap="round"/></svg></div><div><h1>سیمرغ</h1><p>دستیار هوشمند فارسی</p></div></div>
- <a class="status" href="https://huggingface.co/spaces/tm13911391/simorgh" target="_blank" rel="noopener">آزمایش مدل فارسی ↗</a>
+ <div class="status" id="status">مدل هنوز بارگذاری نشده</div>
 </header>
 <main>
- <section class="welcome" id="welcome"><div class="hero"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M32 7c-5 10-17 13-21 25 8-4 14-3 19 2-1-10 4-17 2-27Z" fill="#68e0dc"/><path d="M34 8c2 11 14 15 19 27-8-4-14-2-19 4 2-11-3-19 0-31Z" fill="#9b8cff"/><path d="M31 25c-8 9-9 20 1 31 10-10 10-22-1-31Z" fill="#ffc979"/><path d="M19 43c6 2 9 5 13 13 4-8 8-11 14-13" stroke="#d8eaff" stroke-width="2.5" stroke-linecap="round"/></svg></div><h2>سلام، من سیمرغ هستم</h2><p>این نسخه رابط مستقل سیمرغ است. برای آزمایش واقعی مدل کوچک فارسی، دکمهٔ «آزمایش مدل فارسی» را بزن. اتصال مستقیم مدل به این صفحه هنوز در دست توسعه است.</p></section>
- <div style="text-align:center;margin:0 auto 22px"><a href="https://huggingface.co/spaces/tm13911391/simorgh" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;background:linear-gradient(120deg,#70e1d9,#9b8cff);color:#10172a;font-weight:bold;padding:13px 22px;border-radius:14px;font-size:13px">آزمایش واقعی مدل فارسی سیمرغ ↗</a><p style="font-size:10px;color:#9aa8c2;line-height:1.8;margin:9px 0 0">این آزمایش در صفحهٔ رسمی مدل اجرا می‌شود و ممکن است به اینترنت نیاز داشته باشد.</p></div>\n <section class="suggestions" id="suggestions">
+ <section class="welcome" id="welcome"><div class="hero"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M32 7c-5 10-17 13-21 25 8-4 14-3 19 2-1-10 4-17 2-27Z" fill="#68e0dc"/><path d="M34 8c2 11 14 15 19 27-8-4-14-2-19 4 2-11-3-19 0-31Z" fill="#9b8cff"/><path d="M31 25c-8 9-9 20 1 31 10-10 10-22-1-31Z" fill="#ffc979"/><path d="M19 43c6 2 9 5 13 13 4-8 8-11 14-13" stroke="#d8eaff" stroke-width="2.5" stroke-linecap="round"/></svg></div><h2>سلام، من سیمرغ هستم</h2><p>مدل فارسی سیمرغ مستقیماً در مرورگر اجرا می‌شود. برای شروع، مدل را یک‌بار دانلود و فعال کن؛ پس از ذخیره‌شدن فایل‌ها، بارگذاری‌های بعدی از حافظهٔ مرورگر انجام می‌شود.</p></section>
+ <div style="text-align:center;margin:0 auto 22px;width:min(100%,420px)"><button id="loadModel" class="send" style="width:100%;height:auto;padding:14px 18px;font-size:14px;border-radius:14px">دانلود و فعال‌سازی مغز سیمرغ</button><div style="height:6px;background:#202b40;border-radius:9px;margin-top:12px;overflow:hidden"><div id="progressBar" style="height:100%;width:0;background:linear-gradient(90deg,#68e0dc,#9b8cff);transition:width .2s"></div></div><p id="loadInfo" style="font-size:10px;color:#9aa8c2;line-height:1.8;margin:8px 0 0">حجم وزن‌های INT8: حدود ۱۳٫۳ مگابایت؛ توکنایزر: حدود ۱٫۰۷ مگابایت. فایل‌های موتور اجرا جدا هستند.</p></div>\n <section class="suggestions" id="suggestions">
   <button class="suggestion" data-prompt="می‌توانی در درس‌های مدرسه کمکم کنی؟"><b>📚 کمک درسی</b><span>یادگیری ساده و مرحله‌به‌مرحله</span></button>
   <button class="suggestion" data-prompt="برای ساخت یک بازی از کجا شروع کنم؟"><b>💡 ایده‌پردازی</b><span>فکرها را به برنامه تبدیل کنیم</span></button>
   <button class="suggestion" data-prompt="یک موضوع جالب برای تحقیق پیشنهاد بده."><b>🔎 تحقیق</b><span>پیدا کردن و بررسی موضوع‌ها</span></button>
   <button class="suggestion" data-prompt="یک متن کوتاه فارسی برایم بنویس."><b>✍️ نوشتن</b><span>کمک در نوشتن و بازنویسی</span></button>
  </section>
  <section class="chat" id="chat" aria-live="polite"></section>
- <div class="composer"><div class="composebox"><textarea id="input" rows="1" placeholder="پیامت را اینجا بنویس..." aria-label="پیام"></textarea><button class="send" id="send" aria-label="ارسال">➤</button></div><div class="note">این کادر فعلاً یادداشت محلی است؛ پاسخ هوشمند هنوز به موتور مدل متصل نشده است.</div></div>
+ <div class="composer"><div class="composebox"><textarea id="input" rows="1" placeholder="پیامت را اینجا بنویس..." aria-label="پیام"></textarea><button class="send" id="send" aria-label="ارسال">➤</button></div><div class="note">پاسخ‌ها با مدل ONNX داخل مرورگر تولید می‌شوند؛ دانلود اولیه به اینترنت نیاز دارد.</div></div>
 </main>
-<footer>SIMORGH · رابط آزمایشی مستقل · موتور مدل در مرحلهٔ اتصال</footer>
+<footer>SIMORGH · اجرای محلی ONNX · مدل پژوهشی کوچک با محدودیت دانشی</footer>
 </div>
-<script>
-const input=document.getElementById('input'),chat=document.getElementById('chat'),welcome=document.getElementById('welcome'),suggestions=document.getElementById('suggestions');
-let history=[];try{history=JSON.parse(localStorage.getItem('simorgh_chat_v1')||'[]')}catch{}
-function render(){chat.innerHTML='';history.forEach(m=>{const el=document.createElement('div');el.className='msg '+(m.role==='user'?'user':'assistant');el.textContent=m.text;chat.appendChild(el)});welcome.hidden=history.length>0;suggestions.hidden=history.length>0}
-function send(text){const value=(text||input.value).trim();if(!value)return;history.push({role:'user',text:value});try{localStorage.setItem('simorgh_chat_v1',JSON.stringify(history))}catch{}input.value='';render();window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})}
-document.getElementById('send').addEventListener('click',()=>send());input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});document.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>send(b.dataset.prompt)));render();
-</script>
+<script type="module" src="./engine.js"></script>
+
 </body></html>
