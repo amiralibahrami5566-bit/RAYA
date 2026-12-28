@@ -14,8 +14,6 @@ services:
         sync: false
       - key: ROSTAM_SESSION_SECRET
         sync: false
-      - key: ROSTAM_ALLOWED_ORIGIN
-        value: https://amiralibahrami5566-bit.github.io
       - key: BRAVE_SEARCH_API_KEY
         sync: false
       - key: ROSTAM_MODELS
