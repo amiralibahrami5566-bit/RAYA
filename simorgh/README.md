@@ -1,15 +1,22 @@
-# SIMORGH — standalone Persian assistant prototype
+# SIMORGH — browser-local Persian ONNX chat
 
-This is a separate web app inside the RAYA repository, served at `/RAYA/simorgh/` when GitHub Pages is enabled.
+## Implemented in this branch
+- Direct in-browser inference using the Simorgh `model_int8.onnx` graph and ONNX Runtime Web (WASM).
+- Hugging Face tokenizer JSON loaded with the JavaScript Tokenizers package.
+- The model graph's `input_ids` + `past_kv` inputs and `logits` + `present_kv` outputs are used for autoregressive generation.
+- The app downloads and caches the INT8 weights and tokenizer with the Cache API; the service worker caches the app shell.
+- Chat history is stored locally in the browser.
+- No hosted inference API or user API key is used. User prompts are processed in the browser after the model is downloaded.
 
-## Current status
-- Responsive Persian RTL interface and visual identity: implemented.
-- Chat input, suggestion prompts, and local conversation history: implemented.
-- AI inference: **not connected yet**. The UI explicitly says so; the current reply is a placeholder, not model output.
-- Candidate Persian model (Simorgh): must be evaluated for actual conversational quality and browser compatibility before integration.
-- Model size must be reported from the exact downloadable artifacts (weights + tokenizer + runtime files), not guessed from parameter count. Initial reported weights are about 13.3 MB INT8 or 38.5 MB FP32, plus tokenizer/runtime assets; verify the exact files and total download before choosing.
+## Model size
+Pinned model revision: `a4593a9`.
+- `model_int8.onnx`: 13.3 MB
+- `tokenizer.json`: 1.07 MB
+- ONNX Runtime Web JavaScript/WASM and tokenizer library are additional downloads and are not included in the two figures above.
 
-## Next engineering steps
-1. Inspect the exact model repository, license, ONNX graph, tokenizer, and required runtime.
-2. Build a separate Safari test harness and record actual download size, storage needs, memory behavior, and Persian task results.
-3. Integrate only if inference succeeds on the target iPhone Safari.
+## Browser requirements and limitations
+- Requires a modern browser with WebAssembly; the Hugging Face Tokenizers WebAssembly package is not used, so its SIMD minimum does not apply.
+- The app uses ONNX Runtime Web's WASM backend with one thread for iOS Safari compatibility.
+- First model load requires internet. Model and tokenizer files are cached by the browser; app-shell files are cached by the service worker. CDN runtime libraries may still need a network connection unless already present in the browser cache.
+- Actual inference speed, memory use, and stability must still be confirmed on the target iPhone Safari. This repository change has not been physically tested on that device.
+- Simorgh is a 9.6M-parameter research model with a 256-token context and the author warns it is often wrong. It is suitable for testing lightweight Persian generation, not reliable factual or school-answer guarantees.
