@@ -1,0 +1,13 @@
+{
+  "name": "ROSTAM AI",
+  "short_name": "ROSTAM",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101819",
+  "theme_color": "#111a1b",
+  "description": "دستیار چندمدلی فارسی با تحقیق زنده",
+  "icons": []
+}
