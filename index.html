@@ -71,7 +71,40 @@ $('activeTitle').textContent=b.name;$('activeMeta').textContent=b.format.toUpper
 const record=await getChat(b.id),items=record?.messages||[];if(!items.length){showWelcome();return}for(const m of items)addMessage(m.role,m.text);$('chat').scrollTop=$('chat').scrollHeight}
 function addMessage(role,text,error=false){const e=document.createElement('div');e.className='msg '+(role==='user'?'user':'assistant')+(error?' error':'');e.textContent=text;$('chat').append(e);$('chat').scrollTop=$('chat').scrollHeight;return e}
 async function persistMessage(id,role,text){const c=await getChat(id)||{id,messages:[],updatedAt:Date.now()};c.messages.push({role,text,at:Date.now()});c.messages=c.messages.slice(-300);c.updatedAt=Date.now();await saveChat(c)}
-async function createGGUFEngine(file,onProgress=()=>{}){const mod=await import('https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/index.js');const wasm='https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/wasm/wllama.wasm';const w=new mod.Wllama({default:wasm});try{w.setCompat('default')}catch{}onProgress(35,'راه‌اندازی موتور GGUF…');await w.loadModel([file],{progressCallback:x=>{if(x?.loaded&&x?.total)onProgress(35+Math.round(45*x.loaded/x.total),'بارگذاری مدل '+Math.round(x.loaded/x.total*100)+'٪')}});onProgress(85,'آزمایش تولید پاسخ…');const test=await w.createCompletion({prompt:'User: Say hello in Persian.\\nAssistant:',max_tokens:8,temperature:0,top_k:1});const answer=String(test?.choices?.[0]?.text||'').trim();if(!answer)throw new Error('مدل بارگذاری شد اما پاسخ آزمایشی خالی بود.');return {kind:'gguf',engine:w,async generate(messages){const prompt=messages.slice(-12).map(m=>(m.role==='user'?'User: ':'Assistant: ')+m.text).join('\\n')+'\\nAssistant:';const result=await w.createCompletion({prompt,max_tokens:160,temperature:.65,top_k:40,top_p:.9});const text=String(result?.choices?.[0]?.text||'').trim();if(!text)throw new Error('مدل پاسخ متنی تولید نکرد.');return text},close(){try{w.exit()}catch{}}}}catch(e){try{w.exit()}catch{}throw e}}
+async function createGGUFEngine(file,onProgress=()=>{}){
+ const mod=await import('https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/index.js');
+ const wasm='https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/wasm/wllama.wasm';
+ const w=new mod.Wllama({default:wasm});
+ try{
+  try{w.setCompat('default')}catch(compatError){}
+  onProgress(35,'راه‌اندازی موتور GGUF…');
+  await w.loadModel([file],{progressCallback:x=>{
+   if(x&&x.loaded&&x.total){
+    const ratio=x.loaded/x.total;
+    onProgress(35+Math.round(45*ratio),'بارگذاری مدل '+Math.round(ratio*100)+'٪');
+   }
+  }});
+  onProgress(85,'آزمایش تولید پاسخ…');
+  const test=await w.createCompletion({prompt:'User: Say hello in Persian.\\nAssistant:',max_tokens:8,temperature:0,top_k:1});
+  const answer=String(test&&test.choices&&test.choices[0]&&test.choices[0].text||'').trim();
+  if(!answer)throw new Error('مدل بارگذاری شد اما پاسخ آزمایشی خالی بود.');
+  return {
+   kind:'gguf',
+   engine:w,
+   async generate(messages){
+    const prompt=messages.slice(-12).map(m=>(m.role==='user'?'User: ':'Assistant: ')+m.text).join('\\n')+'\\nAssistant:';
+    const result=await w.createCompletion({prompt,max_tokens:160,temperature:.65,top_k:40,top_p:.9});
+    const text=String(result&&result.choices&&result.choices[0]&&result.choices[0].text||'').trim();
+    if(!text)throw new Error('مدل پاسخ متنی تولید نکرد.');
+    return text;
+   },
+   close(){try{w.exit()}catch(closeError){}}
+  };
+ }catch(error){
+  try{w.exit()}catch(closeError){}
+  throw error;
+ }
+}
 async function createONNXEngine(file,tokenizerId,onProgress=()=>{}){const ort=await import('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.mjs');ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;onProgress(25,'دریافت توکن‌ساز…');const tr=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2');const tokenizer=await tr.AutoTokenizer.from_pretrained(tokenizerId);onProgress(50,'بارگذاری مدل ONNX…');const session=await ort.InferenceSession.create(file,{executionProviders:['wasm'],graphOptimizationLevel:'all'});const names=session.inputNames,outs=session.outputNames;if(!names.includes('input_ids')||!names.includes('attention_mask')||!outs.includes('logits')){await session.release();throw new Error('ساختار مدل با این موتور سازگار نیست. ورودی‌ها: '+names.join(', ')+'؛ خروجی‌ها: '+outs.join(', '))}
 const to64=a=>{const v=new BigInt64Array(a.length);for(let i=0;i<a.length;i++){const n=Number(a[i]);if(!Number.isSafeInteger(n)||n<0)throw new Error('شناسهٔ توکن نامعتبر است');v[i]=BigInt(n)}return v};
 async function run(text){const enc=tokenizer(text,{add_special_tokens:true,truncation:true,max_length:180});const ids=Array.from(enc.input_ids.data,Number);if(!ids.length)throw new Error('توکن‌سازی ناموفق بود');const mask=ids.map(()=>1),out=await session.run({input_ids:new ort.Tensor('int64',to64(ids),[1,ids.length]),attention_mask:new ort.Tensor('int64',to64(mask),[1,mask.length])});const tensor=out.logits;if(!tensor||tensor.dims.length!==3)throw new Error('خروجی logits معتبر نیست');const vocab=tensor.dims[2],offset=(ids.length-1)*vocab;let best=0,score=-Infinity;for(let i=0;i<vocab;i++){const v=Number(tensor.data[offset+i]);if(v>score){score=v;best=i}}return best}
