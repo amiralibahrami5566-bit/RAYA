@@ -83,7 +83,7 @@ async function braveSearch(query) {
   const response = await fetch(url, { headers: { "Accept": "application/json", "X-Subscription-Token": BRAVE_SEARCH_API_KEY }, signal: AbortSignal.timeout(20000) });
   if (!response.ok) throw Object.assign(new Error("سرویس جستجوی وب پاسخ مناسب نداد (" + response.status + ")."), { status: 502, code: "SEARCH_PROVIDER_ERROR" });
   const data = await response.json();
-  return (data.web?.results || []).slice(0, 6).map(x => ({ title: String(x.title || "بدون عنوان").slice(0, 300), url: String(x.url || ""), description: String(x.description || "").slice(0, 1200) })).filter(x => /^https?:\\/\\//i.test(x.url));
+  return (data.web?.results || []).slice(0, 6).map(x => ({ title: String(x.title || "بدون عنوان").slice(0, 300), url: String(x.url || ""), description: String(x.description || "").slice(0, 1200) })).filter(x => /^https?:\/\//i.test(x.url));
 }
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin || "";
