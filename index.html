@@ -36,9 +36,9 @@ button,input,textarea{font:inherit}button{cursor:pointer}.shell{max-width:1280px
 <div class="overlay" id="addModal"><section class="dialog">
  <h2>افزودن مغز</h2><p class="muted">فرمت فایل را تشخیص می‌دهیم، آن را با موتور مربوط آزمایش می‌کنیم و فقط بعد از موفقیت ذخیره می‌کنیم.</p>
  <div class="field"><label for="brainName">نام دلخواه</label><input id="brainName" placeholder="مثلاً رستم یا سیمرغ"></div>
- <div class="field"><label for="modelFile">فایل مدل (.gguf یا .onnx)</label><input id="modelFile" type="file" accept=".gguf,.onnx,.safetensors,.bin"></div>
+ <div class="field"><label for="modelFile">فایل‌ها یا بستهٔ مدل (چند فایل را باهم انتخاب کن)</label><input id="modelFile" type="file" multiple accept=".gguf,.onnx,.safetensors,.bin,.zip,.json,.model,.txt"><p class="muted">می‌توانی چند تکهٔ GGUF را باهم انتخاب کنی یا یک ZIP شامل مدل را وارد کنی. برای ONNX، شناسهٔ توکن‌ساز هم لازم است.</p></div>
  <div class="field" id="tokenizerField"><label for="tokenizerId">شناسهٔ توکن‌ساز Hugging Face (برای ONNX)</label><input id="tokenizerId" value="officialmobai/rostam" placeholder="owner/model"></div>
- <div class="hint"><b>موتورهای فعال این نسخه:</b><br>• GGUF: موتور llama.cpp از طریق Wllama در مرورگر.<br>• ONNX: موتور ONNX Runtime Web برای مدل‌های زبانی ساده با ورودی input_ids و attention_mask و خروجی logits.<br><br><b>Safetensors:</b> فایل وزن به‌تنهایی بستهٔ کامل اجرای مرورگر نیست؛ باید به بستهٔ ONNX سازگار تبدیل شود. فایل‌های ناشناخته یا ناسازگار ذخیره نمی‌شوند.</div>
+ <div class="hint"><b>ورودی‌های این نسخه:</b><br>• GGUF تک‌فایلی یا چندتکه (همهٔ تکه‌ها را باهم انتخاب کن).<br>• ZIP شامل یک GGUF یا چند تکهٔ GGUF.<br>• ONNX تک‌فایلی یا داخل ZIP، همراه شناسهٔ توکن‌ساز.<br><br><b>محدودیت:</b> Safetensors، PyTorch و مدل‌های Transformers خام مستقیماً اجرا نمی‌شوند؛ برایشان تبدیل به بستهٔ قابل اجرا و موتور مناسب لازم است. هر بسته پیش از ذخیره آزمایش می‌شود.</div>
  <div class="progress"><i id="progressBar"></i></div><p class="muted" id="installMessage">فایل را انتخاب کن. آزمایش شامل بارگذاری موتور و تولید پاسخ کوتاه واقعی است.</p>
  <div class="actions"><button class="btn primary" id="installBtn">آزمایش و ذخیره</button><button class="btn" id="cancelBtn">انصراف</button></div>
 </section></div>
@@ -62,7 +62,33 @@ function progress(p,msg){$('progressBar').style.width=Math.max(0,Math.min(100,p)
 function openModal(v){$('addModal').classList.toggle('open',v)}
 function bytesToFile(blob,name){return new File([blob],name,{type:blob.type||'application/octet-stream'})}
 async function sha256(blob){const hash=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());return [...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-function detect(file){const n=file.name.toLowerCase();if(n.endsWith('.gguf'))return 'gguf';if(n.endsWith('.onnx'))return 'onnx';if(n.endsWith('.safetensors'))return 'safetensors';return 'unknown'}
+function detect(file){const n=file.name.toLowerCase();if(n.endsWith('.gguf'))return 'gguf';if(n.endsWith('.onnx'))return 'onnx';if(n.endsWith('.safetensors'))return 'safetensors';if(n.endsWith('.zip'))return 'zip';return 'unknown'}
+async function unpackSelection(selection){
+ const chosen=Array.from(selection||[]);if(!chosen.length)throw new Error('فایل یا بستهٔ مدل را انتخاب کن.');
+ let files=[];
+ if(chosen.length===1&&/\\.zip$/i.test(chosen[0].name)){
+  progress(8,'باز کردن بستهٔ ZIP…');
+  const mod=await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm');
+  const zip=await mod.default.loadAsync(chosen[0]);
+  const entries=Object.values(zip.files).filter(x=>!x.dir&&!x.name.split('/').pop().startsWith('.')&&!x.name.includes('__MACOSX/'));
+  const modelEntries=entries.filter(x=>/\\.(gguf|onnx|safetensors)$/i.test(x.name));
+  if(!modelEntries.length)throw new Error('داخل ZIP فایل مدل GGUF یا ONNX پیدا نشد.');
+  const gguf=modelEntries.filter(x=>/\\.gguf$/i.test(x.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  const onnx=modelEntries.filter(x=>/\\.onnx$/i.test(x.name));
+  const selected=gguf.length?gguf:onnx;
+  if(!selected.length)throw new Error('این بسته فقط Safetensors دارد؛ موتور اجرای مستقیم آن هنوز اضافه نشده است.');
+  if(gguf.length&&onnx.length)throw new Error('بسته هم GGUF و هم ONNX دارد؛ لطفاً یکی را جداگانه وارد کن.');
+  files=await Promise.all(selected.map(async entry=>new File([await entry.async('blob')],entry.name.split('/').pop(),{type:'application/octet-stream'})));
+ }else{
+  files=chosen.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+ }
+ const formats=files.map(detect);
+ if(formats.some(x=>x==='zip'))throw new Error('ZIP را جداگانه انتخاب کن؛ چند ZIP همزمان پشتیبانی نمی‌شود.');
+ if(formats.every(x=>x==='gguf'))return {format:'gguf',files};
+ if(files.length===1&&formats[0]==='onnx')return {format:'onnx',files};
+ if(formats.some(x=>x==='safetensors'))throw new Error('Safetensors به‌تنهایی قابل اجرا نیست. آن را به GGUF یا ONNX سازگار تبدیل کن.');
+ throw new Error('ترکیب فایل‌ها قابل تشخیص نیست. برای GGUF همهٔ تکه‌ها را باهم انتخاب کن؛ برای ONNX فایل ONNX را به‌تنهایی یا داخل ZIP انتخاب کن.');
+}
 function renderBrains(){const list=$('brainList');list.replaceChildren();$('brainCount').textContent=brains.length+' مغز';if(!brains.length){list.innerHTML='<div class="muted">هنوز مغزی نصب نشده.</div>';return}for(const b of brains){const row=document.createElement('div');row.className='brain-row';const button=document.createElement('button');button.className='brain'+(b.id===activeId?' active':'');button.innerHTML='<span class="brain-ico">'+(b.format==='gguf'?'🦙':'◇')+'</span><span class="brain-info"><b>'+escapeHtml(b.name)+'</b><small>'+b.format.toUpperCase()+' · '+formatBytes(b.size)+'</small></span><span class="state">ذخیره</span>';button.onclick=()=>activate(b.id);const remove=document.createElement('button');remove.className='remove-brain';remove.textContent='×';remove.title='حذف این مغز و گفت‌وگوی خودش';remove.onclick=async()=>{if(busy)return;if(!confirm('این مغز و فقط گفت‌وگوی خودش حذف شود؟'))return;const running=engines.get(b.id);if(b.id===activeId){activeEngine=null;activeId=null;running?.close?.();setStatus('آماده');await renderChat()}else running?.close?.();engines.delete(b.id);await removeBrain(b.id);await removeChat(b.id);brains=brains.filter(x=>x.id!==b.id);renderBrains();if(!activeId&&brains.length)await activate(brains[0].id)};row.append(button,remove);list.append(row)}}
 function formatBytes(n){if(!Number.isFinite(n))return '—';const u=['B','KB','MB','GB'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
 function showWelcome(){ $('chat').innerHTML='<div class="welcome"><div class="orb">✧</div><h2>یک مغز، یک فضای مستقل</h2>یک مغز را از فهرست انتخاب کن یا مدل جدید وارد کن.</div>'; }
@@ -78,7 +104,7 @@ async function createGGUFEngine(file,onProgress=()=>{}){
  try{
   try{w.setCompat('default')}catch(compatError){}
   onProgress(35,'راه‌اندازی موتور GGUF…');
-  await w.loadModel([file],{progressCallback:x=>{
+  await w.loadModel(Array.isArray(file)?file:[file],{progressCallback:x=>{
    if(x&&x.loaded&&x.total){
     const ratio=x.loaded/x.total;
     onProgress(35+Math.round(45*ratio),'بارگذاری مدل '+Math.round(ratio*100)+'٪');
@@ -109,12 +135,44 @@ async function createONNXEngine(file,tokenizerId,onProgress=()=>{}){const ort=aw
 const to64=a=>{const v=new BigInt64Array(a.length);for(let i=0;i<a.length;i++){const n=Number(a[i]);if(!Number.isSafeInteger(n)||n<0)throw new Error('شناسهٔ توکن نامعتبر است');v[i]=BigInt(n)}return v};
 async function run(text){const enc=tokenizer(text,{add_special_tokens:true,truncation:true,max_length:180});const ids=Array.from(enc.input_ids.data,Number);if(!ids.length)throw new Error('توکن‌سازی ناموفق بود');const mask=ids.map(()=>1),out=await session.run({input_ids:new ort.Tensor('int64',to64(ids),[1,ids.length]),attention_mask:new ort.Tensor('int64',to64(mask),[1,mask.length])});const tensor=out.logits;if(!tensor||tensor.dims.length!==3)throw new Error('خروجی logits معتبر نیست');const vocab=tensor.dims[2],offset=(ids.length-1)*vocab;let best=0,score=-Infinity;for(let i=0;i<vocab;i++){const v=Number(tensor.data[offset+i]);if(v>score){score=v;best=i}}return best}
 onProgress(80,'آزمایش واقعی مدل…');const first=await run('سلام');if(!Number.isInteger(first))throw new Error('آزمون خروجی مدل ناموفق بود');return {kind:'onnx',engine:{},async generate(messages){let ids=[];const prompt=messages.slice(-8).map(m=>(m.role==='user'?'دستور: ':'پاسخ: ')+m.text).join('\\n')+'\\nپاسخ:';const enc=tokenizer(prompt,{add_special_tokens:true,truncation:true,max_length:180});ids=Array.from(enc.input_ids.data,Number);const generated=[],eos=tokenizer.eos_token_id;for(let i=0;i<80;i++){const mask=ids.map(()=>1),out=await session.run({input_ids:new ort.Tensor('int64',to64(ids),[1,ids.length]),attention_mask:new ort.Tensor('int64',to64(mask),[1,mask.length])});const v=out.logits.dims[2],off=(ids.length-1)*v;let best=0,score=-Infinity;for(let j=0;j<v;j++){const x=Number(out.logits.data[off+j]);if(x>score){score=x;best=j}}if(eos!==undefined&&best===eos)break;generated.push(best);ids.push(best)}const answer=tokenizer.decode(generated,true).trim();if(!answer)throw new Error('مدل پاسخ خالی تولید کرد');return answer},close(){session.release()}}}
-async function validateAndInstall(){const file=$('modelFile').files?.[0],format=file?detect(file):'unknown',name=$('brainName').value.trim()||(file?.name||'مغز جدید').replace(/\.(gguf|onnx|safetensors)$/i,'');if(!file){progress(0,'ابتدا فایل مدل را انتخاب کن.');return}if(format==='safetensors'){progress(0,'Safetensors به‌تنهایی در این نسخه قابل اجرا نیست. ابتدا باید به بستهٔ ONNX سازگار تبدیل شود.');return}if(!['gguf','onnx'].includes(format)){progress(0,'این فرمت هنوز موتور اجرایی ندارد.');return}if(format==='onnx'&&!$('tokenizerId').value.trim()){progress(0,'شناسهٔ توکن‌ساز برای ONNX لازم است.');return}
-const btn=$('installBtn');btn.disabled=true;let candidate=null;try{progress(5,'بررسی فایل و محاسبهٔ اثرانگشت…');if(file.size<1024)throw new Error('فایل بیش از حد کوچک است.');const blob=new Blob([file],{type:'application/octet-stream'});const checksum=await sha256(blob);const id=crypto.randomUUID();candidate={id,name,format,size:file.size,checksum,blob,tokenizerId:format==='onnx' ? $('tokenizerId').value.trim():null,createdAt:Date.now(),schema:1};const runtimeFile=bytesToFile(blob,file.name);candidate.fileName=file.name;
-const adapter= format==='gguf'?await createGGUFEngine(runtimeFile,progress):await createONNXEngine(runtimeFile,candidate.tokenizerId,progress);
-progress(94,'آزمون موفق شد؛ ذخیرهٔ دائمی…');await saveBrain(candidate);brains.push({...candidate,blob:undefined});engines.set(id,adapter);activeId=id;activeEngine=adapter;localStorage.setItem('mb-last',id);renderBrains();await renderChat();progress(100,'مغز آزمایش و ذخیره شد.');setStatus('مغز آماده است');setTimeout(()=>openModal(false),700);
-}catch(e){if(candidate)await removeBrain(candidate.id).catch(()=>{});candidate=null;progress(0,'ذخیره نشد: '+(e?.message||String(e)));setStatus('آزمایش ناموفق',true);if(activeId)await activate(activeId)}finally{btn.disabled=false}}
-async function activate(id){if(busy)return;const seq=++activationSeq;const previous=activeEngine;activeEngine=null;previous?.close?.();setStatus('در حال بازیابی…');activeId=id;localStorage.setItem('mb-last',id);renderBrains();await renderChat();const b=await getBrain(id);if(seq!==activationSeq)return;if(!b){setStatus('فایل مغز پیدا نشد',true);return}try{const digest=await sha256(b.blob);if(digest!==b.checksum)throw new Error('اثر انگشت فایل تغییر کرده؛ فایل آسیب‌دیده است.');const file=bytesToFile(b.blob,b.fileName||('model.'+b.format));let adapter;if(b.format==='gguf')adapter=await createGGUFEngine(file);else if(b.format==='onnx')adapter=await createONNXEngine(file,b.tokenizerId);else throw new Error('موتور این فرمت نصب نیست.');if(seq!==activationSeq){adapter.close?.();return}engines.set(id,adapter);activeEngine=adapter;setStatus('آماده');$('sendBtn').disabled=false;await renderChat()}catch(e){if(seq!==activationSeq)return;activeEngine=null;setStatus('خطای بازیابی',true);$('sendBtn').disabled=true;addMessage('assistant','این مغز فعال نشد: '+(e?.message||e),true)}}
+async function validateAndInstall(){
+ const btn=$('installBtn');if(busy)return;btn.disabled=true;busy=true;let candidate=null,adapter=null;
+ try{
+  progress(3,'بررسی فایل‌ها و تشخیص ساختار بسته…');
+  const pack=await unpackSelection($('modelFile').files),files=pack.files,format=pack.format;
+  const total=files.reduce((n,x)=>n+x.size,0);
+  if(files.some(x=>x.size<1024))throw new Error('یکی از فایل‌های انتخاب‌شده بیش از حد کوچک است.');
+  if(format==='onnx'&&!$('tokenizerId').value.trim())throw new Error('برای ONNX شناسهٔ توکن‌ساز Hugging Face لازم است.');
+  const name=$('brainName').value.trim()||(files[0].name.replace(/(?:-\\d+-of-\\d+)?\\.(gguf|onnx)$/i,'')||'مغز جدید');
+  progress(12,'محاسبهٔ اثرانگشت همهٔ فایل‌ها…');
+  const blobs=files.map(x=>new Blob([x],{type:'application/octet-stream'}));
+  const checksums=[];for(let i=0;i<blobs.length;i++){checksums.push(await sha256(blobs[i]));progress(12+Math.round(15*(i+1)/blobs.length),'بررسی فایل '+(i+1)+' از '+blobs.length+'…')}
+  const id=crypto.randomUUID();
+  candidate={id,name,format,size:total,blob:blobs[0],blobs,fileName:files[0].name,fileNames:files.map(x=>x.name),checksum:checksums[0],checksums,tokenizerId:format==='onnx' ? $('tokenizerId').value.trim():null,createdAt:Date.now(),schema:2};
+  adapter=format==='gguf'?await createGGUFEngine(files,progress):await createONNXEngine(files[0],candidate.tokenizerId,progress);
+  progress(94,'آزمایش مدل موفق شد؛ ذخیرهٔ مستقل…');
+  await saveBrain(candidate);
+  brains.push({...candidate,blob:undefined,blobs:undefined});
+  engines.set(id,adapter);activeId=id;activeEngine=adapter;localStorage.setItem('mb-last',id);
+  renderBrains();await renderChat();progress(100,'مغز آزمایش و ذخیره شد.');setStatus('مغز آماده است');setTimeout(()=>openModal(false),700);
+ }catch(e){
+  try{adapter?.close?.()}catch{}
+  if(candidate)await removeBrain(candidate.id).catch(()=>{});
+  progress(0,'ذخیره نشد: '+(e?.message||String(e)));setStatus('آزمایش ناموفق',true);
+  if(activeId)await activate(activeId);
+ }finally{busy=false;btn.disabled=false}
+}
+async function activate(id){
+ if(busy)return;const seq=++activationSeq,previous=activeEngine;activeEngine=null;previous?.close?.();setStatus('در حال بازیابی…');activeId=id;localStorage.setItem('mb-last',id);renderBrains();await renderChat();
+ const b=await getBrain(id);if(seq!==activationSeq)return;if(!b){setStatus('فایل مغز پیدا نشد',true);return}
+ try{
+  const blobs=b.blobs||(b.blob?[b.blob]:[]),names=b.fileNames||(b.fileName?[b.fileName]:[]);
+  if(!blobs.length)throw new Error('فایل‌های این مغز در حافظه پیدا نشدند.');
+  const files=[];for(let i=0;i<blobs.length;i++){const digest=await sha256(blobs[i]),expected=(b.checksums||[b.checksum])[i];if(digest!==expected)throw new Error('اثر انگشت فایل '+(i+1)+' تغییر کرده؛ فایل آسیب‌دیده است.');files.push(bytesToFile(blobs[i],names[i]||('model.'+b.format)))}
+  let adapter;if(b.format==='gguf')adapter=await createGGUFEngine(files);else if(b.format==='onnx')adapter=await createONNXEngine(files[0],b.tokenizerId);else throw new Error('موتور این فرمت نصب نیست.');
+  if(seq!==activationSeq){adapter.close?.();return}engines.set(id,adapter);activeEngine=adapter;setStatus('آماده');$('sendBtn').disabled=false;await renderChat();
+ }catch(e){if(seq!==activationSeq)return;activeEngine=null;setStatus('خطای بازیابی',true);$('sendBtn').disabled=true;addMessage('assistant','این مغز فعال نشد: '+(e?.message||e),true)}
+}
 $('addBtn').onclick=()=>{ $('brainName').value='';$('modelFile').value='';$('progressBar').style.width='0';$('installMessage').textContent='فایل را انتخاب کن. ابتدا آزمایش می‌شود و بعد ذخیره خواهد شد.';openModal(true)};
 $('cancelBtn').onclick=()=>openModal(false);$('addModal').onclick=e=>{if(e.target===$('addModal')&&!busy)openModal(false)};
 $('installBtn').onclick=validateAndInstall;
