@@ -719,7 +719,7 @@ const ROSTAM_DB='raya-rostam-v4',ROSTAM_STORE='model',ROSTAM_MODEL_URL='https://
 let rostamOrt=null,rostamTokenizer=null,rostamSession=null,rostamBusy=false,rostamHistory=[];
 function rostamStatus(list,msg){const e=document.getElementById('rostamState');if(e)e.textContent=msg;}
 function openRostamDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(ROSTAM_DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(ROSTAM_STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||new Error('حافظهٔ مدل باز نشد.'))})}
-async function rostamSave(bytes){const d=await openRostamDB();await new Promise((resolve,reject)=>{const tx=d.transaction(ROSTAM_STORE,'readwrite');tx.objectStore(ROSTAM_STORE).put(bytes,'rostam-int8.onnx');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});d.close()}
+async function rostamSave(bytes){const d=await openRostamDB();await new Promise((resolve,reject)=>{const tx=d.transaction(ROSTAM_STORE,'readwrite');tx.objectStore(ROSTAM_STORE).put(bytes,'rostam-int8.onnx');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});d.close();try{await navigator.storage?.persist?.()}catch(_){}}
 async function rostamRead(){const d=await openRostamDB();const v=await new Promise((resolve,reject)=>{const tx=d.transaction(ROSTAM_STORE,'readonly'),r=tx.objectStore(ROSTAM_STORE).get('rostam-int8.onnx');r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error)});d.close();return v}
 async function rostamPrepareRuntime(){
  if(!rostamOrt){const m=await import('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.mjs');rostamOrt=m;rostamOrt.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';rostamOrt.env.wasm.numThreads=1;rostamOrt.env.wasm.proxy=false;}
@@ -778,7 +778,7 @@ async function rostamGenerate(question){
 }
 $('rostamBtn').onclick=()=>{
  const list=panel('اتصال مغز واقعی Rostam V4');
- const intro=document.createElement('div');intro.className='sectionHint';intro.textContent='مدل ONNX کمّی‌شدهٔ INT8 با توکن‌ساز فارسی رسمی. فایل پس از یک‌بار انتخاب در حافظهٔ همین مرورگر نگه‌داری می‌شود. اجرای پاسخ‌ها روی دستگاه انجام می‌شود.';list.append(intro);
+ const intro=document.createElement('div');intro.className='sectionHint';intro.textContent='ابتدا فایل ONNX را دانلود کن و از پوشهٔ Files آیفون انتخاب کن. پس از اتصال موفق، مدل در حافظهٔ همین مرورگر ذخیره می‌شود و دفعات بعد هنگام باز شدن RAYA به‌طور خودکار فعال خواهد شد. اجرای پاسخ‌ها روی دستگاه انجام می‌شود.';list.append(intro);
  const state=document.createElement('div');state.id='rostamState';state.className='metric';state.textContent=rostamSession?'رستم V4 فعال است.':'مدل هنوز فعال نشده است.';list.append(state);
  const link=document.createElement('a');link.href=ROSTAM_MODEL_URL;link.target='_blank';link.rel='noopener noreferrer';link.className='link';link.textContent='دریافت مستقیم فایل ONNX رستم V4 (پس از انتشار بسته)';link.style.display='block';link.style.margin='10px 0';list.append(link);
  const input=document.createElement('input');input.type='file';input.accept='.onnx,application/octet-stream';input.style.display='block';input.style.width='100%';input.style.margin='10px 0';list.append(input);
@@ -1212,5 +1212,7 @@ async function showRayaStorageStatus(){
 $('storageBtn').addEventListener('click',showRayaStorageStatus);
 
 restoreRayaAppBackup();
+// اگر فایل رستم قبلاً ذخیره شده باشد، پس از آماده‌شدن رابط به‌صورت خودکار فعالش کن.
+setTimeout(async()=>{try{const saved=await rostamRead();if(!saved)return;const label=$('rayaBuddyLabel');if(label)label.textContent='در حال فعال‌سازی رستم V4…';await rostamActivate(saved);if(label)label.textContent='رستم V4 آماده است';}catch(e){const label=$('rayaBuddyLabel');if(label)label.textContent='رستم ذخیره‌شده فعال نشد؛ از بخش اتصال دوباره تلاش کن';console.warn('ROSTAM auto-activation failed:',e)}},1800);
 })();
 </script></body></html>
