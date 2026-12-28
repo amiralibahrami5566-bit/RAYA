@@ -725,6 +725,16 @@ async function rostamPrepareRuntime(){
  if(!rostamOrt){const m=await import('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.mjs');rostamOrt=m;rostamOrt.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';rostamOrt.env.wasm.numThreads=1;rostamOrt.env.wasm.proxy=false;}
  if(!rostamTokenizer){const t=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2');rostamTokenizer=await t.AutoTokenizer.from_pretrained('officialmobai/rostam');}
 }
+function rostamInt64(values,label){
+ if(!values||typeof values.length!=='number')throw new Error('دادهٔ ورودی '+label+' معتبر نیست.');
+ const out=new BigInt64Array(values.length);
+ for(let i=0;i<values.length;i++){
+  const n=Number(values[i]);
+  if(!Number.isSafeInteger(n)||n<0)throw new Error('مقدار ورودی '+label+' در خانهٔ '+i+' عدد صحیح معتبر نیست.');
+  out[i]=BigInt(String(n));
+ }
+ return out;
+}
 async function rostamActivate(bytes){
  await rostamPrepareRuntime();
  const session=await rostamOrt.InferenceSession.create(bytes,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
@@ -732,7 +742,7 @@ async function rostamActivate(bytes){
  if(!ins.includes('input_ids')||!ins.includes('attention_mask')||!outs.includes('logits'))throw new Error('ساختار ONNX با فایل خروجی Rostam V4 سازگار نیست: '+ins.join(', ')+' → '+outs.join(', '));
  const enc=rostamTokenizer('دستور: سلام.\nپاسخ:',{add_special_tokens:true,truncation:true,max_length:256});
  const ids=Array.from(enc.input_ids.data,Number),mask=Array.from(enc.attention_mask.data,Number);
- const input={input_ids:new rostamOrt.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),attention_mask:new rostamOrt.Tensor('int64',BigInt64Array.from(mask,BigInt),[1,mask.length])};
+ const input={input_ids:new rostamOrt.Tensor('int64',rostamInt64(ids,'input_ids'),[1,ids.length]),attention_mask:new rostamOrt.Tensor('int64',rostamInt64(mask,'attention_mask'),[1,mask.length])};
  const test=await session.run(input);
  if(!test.logits?.data||test.logits.dims.length!==3||test.logits.dims[0]!==1||test.logits.dims[1]!==ids.length)throw new Error('آزمون اولیهٔ logits ناموفق بود.');
  const vocab=test.logits.dims[2],tv=Number(rostamTokenizer.vocab_size||vocab);
@@ -743,8 +753,9 @@ async function rostamLoadFile(file){
  if(!file||!file.name.toLowerCase().endsWith('.onnx'))throw new Error('فایل rostam-int8.onnx را انتخاب کن.');
  if(file.size>200*1024*1024)throw new Error('حجم فایل از سقف ۲۰۰ مگابایت بیشتر است.');
  rostamStatus(null,'در حال خواندن فایل ONNX ('+(file.size/1048576).toFixed(1)+' مگابایت)...');
- const bytes=await file.arrayBuffer();await rostamSave(bytes);
+ const bytes=await file.arrayBuffer();
  const info=await rostamActivate(bytes);
+ await rostamSave(bytes);
  rostamStatus(null,'رستم V4 فعال شد · واژگان '+info.vocab+' · اجرای محلی');
  return info;
 }
