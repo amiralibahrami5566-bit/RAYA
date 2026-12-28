@@ -773,7 +773,7 @@ async function rostamGenerate(question){
  const eos=rostamTokenizer.eos_token_id,generated=[],maxNew=64;
  for(let step=0;step<maxNew&&ids.length<256;step++){
   const mask=new Array(ids.length).fill(1);
-  const out=await rostamSession.run({input_ids:new rostamOrt.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),attention_mask:new rostamOrt.Tensor('int64',BigInt64Array.from(mask,BigInt),[1,mask.length])});
+  const out=await rostamSession.run({input_ids:new rostamOrt.Tensor('int64',rostamInt64(ids,'input_ids'),[1,ids.length]),attention_mask:new rostamOrt.Tensor('int64',rostamInt64(mask,'attention_mask'),[1,mask.length])});
   const logits=out.logits?.data,vocab=out.logits?.dims?.[2],offset=(ids.length-1)*vocab;
   if(!logits||!vocab||logits.length<offset+vocab)throw new Error('خروجی logits در تولید پاسخ معتبر نیست.');
   let best=0,bestScore=-Infinity;
