@@ -180,7 +180,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
   if (req.method === "GET" && !url.pathname.startsWith("/api/")) {
-    const staticName = url.pathname === "/" ? "index.html" : url.pathname.replace(/^\\/+/, "");
+    const staticName = url.pathname === "/" ? "index.html" : (url.pathname.startsWith("/") ? url.pathname.slice(1) : url.pathname);
     const allowedStatic = new Set(["index.html", "manifest.webmanifest", "sw.js"]);
     if (!allowedStatic.has(staticName)) return sendError(res, 404, "NOT_FOUND", "File not found.");
     try {
