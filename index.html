@@ -730,7 +730,7 @@ async function rostamActivate(bytes){
  const session=await rostamOrt.InferenceSession.create(bytes,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
  const ins=session.inputNames,outs=session.outputNames;
  if(!ins.includes('input_ids')||!ins.includes('attention_mask')||!outs.includes('logits'))throw new Error('ساختار ONNX با فایل خروجی Rostam V4 سازگار نیست: '+ins.join(', ')+' → '+outs.join(', '));
- const enc=rostamTokenizer('دستور: سلام.\\nپاسخ:',{add_special_tokens:true,truncation:true,max_length:256});
+ const enc=rostamTokenizer('دستور: سلام.\nپاسخ:',{add_special_tokens:true,truncation:true,max_length:256});
  const ids=Array.from(enc.input_ids.data,Number),mask=Array.from(enc.attention_mask.data,Number);
  const input={input_ids:new rostamOrt.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),attention_mask:new rostamOrt.Tensor('int64',BigInt64Array.from(mask,BigInt),[1,mask.length])};
  const test=await session.run(input);
@@ -755,7 +755,7 @@ async function rostamLoadSaved(){
 async function rostamGenerate(question){
  if(!rostamSession||!rostamTokenizer)return null;
  const turns=rostamHistory.concat([{role:'user',text:question}]).slice(-6);
- const prompt=turns.map(x=>(x.role==='user'?'دستور: ':'پاسخ: ')+x.text).join('\\n')+'\\nپاسخ:';
+ const prompt=turns.map(x=>(x.role==='user'?'دستور: ':'پاسخ: ')+x.text).join('\n')+'\nپاسخ:';
  const encoded=rostamTokenizer(prompt,{add_special_tokens:true,truncation:true,max_length:220});
  let ids=Array.from(encoded.input_ids.data,Number);
  if(!ids.length)throw new Error('توکن‌سازی پیام ناموفق بود.');
@@ -785,7 +785,7 @@ $('rostamBtn').onclick=()=>{
  const load=document.createElement('button');load.className='primary';load.textContent='اتصال فایل ONNX و ذخیره در گوشی';list.append(load);
  const saved=document.createElement('button');saved.textContent='فعال‌سازی مدل ذخیره‌شده';list.append(saved);
  const log=document.createElement('div');log.className='metric';log.style.whiteSpace='pre-wrap';list.append(log);
- load.onclick=async()=>{load.disabled=true;try{const info=await rostamLoadFile(input.files?.[0]);log.textContent='آزمون واقعی ONNX موفق بود.\\nورودی‌ها: '+info.inputs.join(', ')+'\\nخروجی‌ها: '+info.outputs.join(', ')+'\\nواژگان: '+info.vocab+'\\nاز این پس پرسش‌های آزاد به مدل رستم سپرده می‌شوند.';add('مغز Rostam V4 و توکن‌ساز فارسی با موفقیت متصل شدند.','bot')}catch(e){log.textContent='اتصال ناموفق: '+(e?.message||e);rostamSession=null}finally{load.disabled=false}};
+ load.onclick=async()=>{load.disabled=true;try{const info=await rostamLoadFile(input.files?.[0]);log.textContent='آزمون واقعی ONNX موفق بود.\nورودی‌ها: '+info.inputs.join(', ')+'\nخروجی‌ها: '+info.outputs.join(', ')+'\nواژگان: '+info.vocab+'\nاز این پس پرسش‌های آزاد به مدل رستم سپرده می‌شوند.';add('مغز Rostam V4 و توکن‌ساز فارسی با موفقیت متصل شدند.','bot')}catch(e){log.textContent='اتصال ناموفق: '+(e?.message||e);rostamSession=null}finally{load.disabled=false}};
  saved.onclick=async()=>{saved.disabled=true;try{const info=await rostamLoadSaved();log.textContent='مدل ذخیره‌شده فعال شد. واژگان: '+info.vocab;add('رستم V4 از حافظهٔ گوشی فعال شد.','bot')}catch(e){log.textContent=e?.message||String(e)}finally{saved.disabled=false}};
 };
 
@@ -808,8 +808,8 @@ async function answerAsync(q){
  }
  const local=answerLocal(q);
  if(isDeterministicLocal(q))return local;
- if(rostamSession){try{return await rostamGenerate(q)||local}catch(e){rostamStatus(null,'خطای تولید رستم: '+(e?.message||e));}}
  if(!needsOnlineLookup(local,q)){
+  if(rostamSession){try{return await rostamGenerate(q)||local}catch(e){rostamStatus(null,'خطای تولید رستم: '+(e?.message||e));}}
   if(localGenerator){try{return await generateWithLocalModel(q)||local}catch(e){localModelError=String(e?.message||e);}}
   return local;
  }
@@ -817,6 +817,7 @@ async function answerAsync(q){
   const hits=await onlineKnowledgeSearch(q);
   if(hits.length){
    const assessment=sourceAssessment(hits,q);
+   if(rostamSession){try{const evidence=assessment.rows.slice(0,3).map((x,i)=>'['+(i+1)+'] '+x.title+' — '+x.url+'\n'+String(x.snippet||'').slice(0,700)).join('\n\n');const synthesis=await rostamGenerate(q+'\n\nشواهد جست‌وجو:\n'+evidence);if(synthesis)return synthesis+'\n\nمنابع:\n'+assessment.rows.slice(0,3).map((x,i)=>'['+(i+1)+'] '+x.url).join('\n')}catch(e){rostamStatus(null,'خطای تولید رستم: '+(e?.message||e));}}
    if(localGenerator){
     try{
      const synthesis=await generateWithLocalModel(q,assessment.rows);
@@ -827,9 +828,11 @@ async function answerAsync(q){
    const localLooksUseful=!/اطلاعات کافی|جمله را این طور تحلیل کردم|پیامت را کامل متوجه نشدم|منظورت را فهمیدم/.test(local);
    return `${localLooksUseful?'پاسخ اولیهٔ داخلی: '+local+'\n\n':''}نتیجهٔ جست‌وجو و بررسی اولیه:\n\n${blocks.join('\n\n')}\n\nتطابق واژگانی میان نتایج: ${faNum(assessment.agreement)}٪؛ این معیار فقط ارتباط موضوعی را می‌سنجد و تضمین صحت نیست. جست‌وجو اکنون چندمنبعی است: ویکی‌مدیا و نمایه‌های علمی OpenAlex و Crossref؛ این هنوز جست‌وجوی تمام وب نیست و برای ادعاهای مهم باید منابع اولیه و مستقل بررسی شوند.`;
   }
+  if(rostamSession){try{return await rostamGenerate(q)||local}catch(e){rostamStatus(null,'خطای تولید رستم: '+(e?.message||e));}}
   if(localGenerator){try{return await generateWithLocalModel(q)||local}catch(e){localModelError=String(e?.message||e);}}
   return `${local}\n\nدر منابع متصل نتیجهٔ قابل‌استفاده‌ای پیدا نشد. منابع فعلی شامل ویکی‌مدیا و نمایه‌های علمی OpenAlex/Crossref هستند.`;
  }catch(e){
+  if(rostamSession){try{return await rostamGenerate(q)||local}catch(err){rostamStatus(null,'خطای تولید رستم: '+(err?.message||err));}}
   if(localGenerator){try{return await generateWithLocalModel(q)||local}catch(err){localModelError=String(err?.message||err);}}
   return `${local}\n\nجست‌وجوی آنلاین ناموفق بود. ممکن است اینترنت، دسترسی به دامنه‌ها یا محدودیت CORS مانع شده باشد.`;
  }
