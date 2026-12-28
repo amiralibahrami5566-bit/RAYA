@@ -771,7 +771,7 @@ async function rostamGenerate(question){
   if(!Number.isInteger(best)||best<0||best>=vocab)throw new Error('شناسهٔ توکن خروجی نامعتبر است.');
   generated.push(best);ids.push(best);
  }
- const answer=rostamTokenizer.decode(generated,{skip_special_tokens:true}).trim();
+ const answer=rostamTokenizer.decode(generated,true).trim();
  if(!answer)throw new Error('مدل پاسخی تولید نکرد؛ پیام کوتاه‌تری بفرست.');
  rostamHistory.push({role:'user',text:question},{role:'assistant',text:answer});rostamHistory=rostamHistory.slice(-8);
  return answer;
