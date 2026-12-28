@@ -131,7 +131,7 @@ async function loadModel() {
   }
 }
 function makePrompt(message) {
-  const previous = history.slice(-4);
+  const previous = history.slice(0, -1).slice(-4);
   let prompt = "<|bos|>" + previous.map(m =>
     (m.role === "user" ? "<|user|>" : "<|assistant|>") + m.text + "<|end|>"
   ).join("") + "<|user|>" + message + "<|context|><|assistant|>";
