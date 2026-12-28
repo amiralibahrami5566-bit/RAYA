@@ -372,7 +372,7 @@ body{font-size:calc(14px * var(--raya-font-scale))}
  <b style="color:var(--txt)">موتور فهم زبان · نسخه ۴٫۰</b><br>
  رایا در این نسخهٔ آزمایشی از مدل متنی محلی SmolLM2-135M استفاده می‌کند؛ مدل کوچک‌تر برای آزمون دانلود و اجرای محلی است و ممکن است در فارسی پاسخ‌های ضعیف‌تری بدهد. مهارت‌ها و پروژه‌ها به‌صورت محلی مدیریت می‌شوند. اتصال واقعی سرویس‌ها و جست‌وجوی گسترده به پیکربندی امن و سرویس پشتیبان نیاز دارند؛ این نسخه آن‌ها را به‌اشتباه متصل نشان نمی‌دهد.
  <div class="tools">
-  <button id="memBtn">حافظه</button><button id="skillsBtn">مهارت‌های من</button><button id="appsBtn">اتصال برنامه‌ها</button><button id="projectsBtn">پروژه‌ها</button><button id="remBtn">یادآوری</button><button id="webBtn">جست‌وجوی اینترنت: روشن</button><button id="webTestBtn">آزمایش اتصال</button><button id="modelBtn">وضعیت مغز هوشمند</button><button id="storageBtn">وضعیت ذخیره‌سازی</button><button id="fileBtn">افزودن فایل متنی</button><input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.html,.js,.css,.py,.xml,.log,text/plain,text/markdown,application/json" hidden><button id="voiceBtn">گفتار فارسی</button><button id="speakBtn">خواندن پاسخ</button><button id="settingsBtn">تنظیمات ظاهری</button><button id="capBtn">قابلیت‌های هوش مصنوعی</button><button id="testBtn">آزمون مغز</button><button id="clearBtn">پاک‌کردن چت</button>
+  <button id="memBtn">حافظه</button><button id="skillsBtn">مهارت‌های من</button><button id="appsBtn">اتصال برنامه‌ها</button><button id="projectsBtn">پروژه‌ها</button><button id="remBtn">یادآوری</button><button id="webBtn">جست‌وجوی اینترنت: روشن</button><button id="webTestBtn">آزمایش اتصال</button><button id="modelBtn">وضعیت مغز هوشمند</button><button id="rostamBtn">اتصال مغز رستم V4</button><button id="storageBtn">وضعیت ذخیره‌سازی</button><button id="fileBtn">افزودن فایل متنی</button><input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.html,.js,.css,.py,.xml,.log,text/plain,text/markdown,application/json" hidden><button id="voiceBtn">گفتار فارسی</button><button id="speakBtn">خواندن پاسخ</button><button id="settingsBtn">تنظیمات ظاهری</button><button id="capBtn">قابلیت‌های هوش مصنوعی</button><button id="testBtn">آزمون مغز</button><button id="clearBtn">پاک‌کردن چت</button>
  </div>
  <div class="voice-tools"><button id="stopSpeakBtn">توقف صدا</button><label class="muted" for="speechRate">سرعت صدا</label><select id="speechRate"><option value="0.85">آهسته</option><option value="1" selected>معمولی</option><option value="1.15">سریع</option></select><span id="voiceState"></span></div>
 </section>
@@ -713,6 +713,82 @@ async function generateWithLocalModel(question,hits=[]){
  return text||null;
 }
 
+
+/* ROSTAM V4 — genuine local ONNX inference using the exported logits-only graph. */
+const ROSTAM_DB='raya-rostam-v4',ROSTAM_STORE='model',ROSTAM_MODEL_URL='https://github.com/amiralibahrami5566-bit/RAYA/releases/download/rostam-v4-int8/rostam-int8.onnx';
+let rostamOrt=null,rostamTokenizer=null,rostamSession=null,rostamBusy=false,rostamHistory=[];
+function rostamStatus(list,msg){const e=document.getElementById('rostamState');if(e)e.textContent=msg;}
+function openRostamDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(ROSTAM_DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(ROSTAM_STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||new Error('حافظهٔ مدل باز نشد.'))})}
+async function rostamSave(bytes){const d=await openRostamDB();await new Promise((resolve,reject)=>{const tx=d.transaction(ROSTAM_STORE,'readwrite');tx.objectStore(ROSTAM_STORE).put(bytes,'rostam-int8.onnx');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)});d.close()}
+async function rostamRead(){const d=await openRostamDB();const v=await new Promise((resolve,reject)=>{const tx=d.transaction(ROSTAM_STORE,'readonly'),r=tx.objectStore(ROSTAM_STORE).get('rostam-int8.onnx');r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error)});d.close();return v}
+async function rostamPrepareRuntime(){
+ if(!rostamOrt){const m=await import('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.mjs');rostamOrt=m;rostamOrt.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';rostamOrt.env.wasm.numThreads=1;rostamOrt.env.wasm.proxy=false;}
+ if(!rostamTokenizer){const t=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2');rostamTokenizer=await t.AutoTokenizer.from_pretrained('officialmobai/rostam');}
+}
+async function rostamActivate(bytes){
+ await rostamPrepareRuntime();
+ const session=await rostamOrt.InferenceSession.create(bytes,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
+ const ins=session.inputNames,outs=session.outputNames;
+ if(!ins.includes('input_ids')||!ins.includes('attention_mask')||!outs.includes('logits'))throw new Error('ساختار ONNX با فایل خروجی Rostam V4 سازگار نیست: '+ins.join(', ')+' → '+outs.join(', '));
+ const enc=rostamTokenizer('دستور: سلام.\\nپاسخ:',{add_special_tokens:true,truncation:true,max_length:256});
+ const ids=Array.from(enc.input_ids.data,Number),mask=Array.from(enc.attention_mask.data,Number);
+ const input={input_ids:new rostamOrt.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),attention_mask:new rostamOrt.Tensor('int64',BigInt64Array.from(mask,BigInt),[1,mask.length])};
+ const test=await session.run(input);
+ if(!test.logits?.data||test.logits.dims.length!==3||test.logits.dims[0]!==1||test.logits.dims[1]!==ids.length)throw new Error('آزمون اولیهٔ logits ناموفق بود.');
+ const vocab=test.logits.dims[2],tv=Number(rostamTokenizer.vocab_size||vocab);
+ if(vocab!==8000|| (tv&&tv!==vocab))throw new Error('اندازهٔ واژگان مدل و توکن‌ساز یکسان نیست: '+vocab+' / '+tv);
+ rostamSession=session;rostamHistory=[];return {vocab,inputs:ins,outputs:outs};
+}
+async function rostamLoadFile(file){
+ if(!file||!file.name.toLowerCase().endsWith('.onnx'))throw new Error('فایل rostam-int8.onnx را انتخاب کن.');
+ if(file.size>200*1024*1024)throw new Error('حجم فایل از سقف ۲۰۰ مگابایت بیشتر است.');
+ rostamStatus(null,'در حال خواندن فایل ONNX ('+(file.size/1048576).toFixed(1)+' مگابایت)...');
+ const bytes=await file.arrayBuffer();await rostamSave(bytes);
+ const info=await rostamActivate(bytes);
+ rostamStatus(null,'رستم V4 فعال شد · واژگان '+info.vocab+' · اجرای محلی');
+ return info;
+}
+async function rostamLoadSaved(){
+ const bytes=await rostamRead();if(!bytes)throw new Error('مدل ذخیره‌شده‌ای در این مرورگر پیدا نشد.');
+ const info=await rostamActivate(bytes);rostamStatus(null,'رستم V4 از حافظه فعال شد · واژگان '+info.vocab);return info;
+}
+async function rostamGenerate(question){
+ if(!rostamSession||!rostamTokenizer)return null;
+ const turns=rostamHistory.concat([{role:'user',text:question}]).slice(-6);
+ const prompt=turns.map(x=>(x.role==='user'?'دستور: ':'پاسخ: ')+x.text).join('\\n')+'\\nپاسخ:';
+ const encoded=rostamTokenizer(prompt,{add_special_tokens:true,truncation:true,max_length:220});
+ let ids=Array.from(encoded.input_ids.data,Number);
+ if(!ids.length)throw new Error('توکن‌سازی پیام ناموفق بود.');
+ const eos=rostamTokenizer.eos_token_id,generated=[],maxNew=64;
+ for(let step=0;step<maxNew&&ids.length<256;step++){
+  const mask=new Array(ids.length).fill(1);
+  const out=await rostamSession.run({input_ids:new rostamOrt.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),attention_mask:new rostamOrt.Tensor('int64',BigInt64Array.from(mask,BigInt),[1,mask.length])});
+  const logits=out.logits?.data,vocab=out.logits?.dims?.[2],offset=(ids.length-1)*vocab;
+  if(!logits||!vocab||logits.length<offset+vocab)throw new Error('خروجی logits در تولید پاسخ معتبر نیست.');
+  let best=0,bestScore=-Infinity;
+  for(let i=0;i<vocab;i++){const v=Number(logits[offset+i]);if(v>bestScore){bestScore=v;best=i}}
+  if(eos!==undefined&&best===eos)break;
+  if(!Number.isInteger(best)||best<0||best>=vocab)throw new Error('شناسهٔ توکن خروجی نامعتبر است.');
+  generated.push(best);ids.push(best);
+ }
+ const answer=rostamTokenizer.decode(generated,{skip_special_tokens:true}).trim();
+ if(!answer)throw new Error('مدل پاسخی تولید نکرد؛ پیام کوتاه‌تری بفرست.');
+ rostamHistory.push({role:'user',text:question},{role:'assistant',text:answer});rostamHistory=rostamHistory.slice(-8);
+ return answer;
+}
+$('rostamBtn').onclick=()=>{
+ const list=panel('اتصال مغز واقعی Rostam V4');
+ const intro=document.createElement('div');intro.className='sectionHint';intro.textContent='مدل ONNX کمّی‌شدهٔ INT8 با توکن‌ساز فارسی رسمی. فایل پس از یک‌بار انتخاب در حافظهٔ همین مرورگر نگه‌داری می‌شود. اجرای پاسخ‌ها روی دستگاه انجام می‌شود.';list.append(intro);
+ const state=document.createElement('div');state.id='rostamState';state.className='metric';state.textContent=rostamSession?'رستم V4 فعال است.':'مدل هنوز فعال نشده است.';list.append(state);
+ const link=document.createElement('a');link.href=ROSTAM_MODEL_URL;link.target='_blank';link.rel='noopener noreferrer';link.className='link';link.textContent='دریافت مستقیم فایل ONNX رستم V4 (پس از انتشار بسته)';link.style.display='block';link.style.margin='10px 0';list.append(link);
+ const input=document.createElement('input');input.type='file';input.accept='.onnx,application/octet-stream';input.style.display='block';input.style.width='100%';input.style.margin='10px 0';list.append(input);
+ const load=document.createElement('button');load.className='primary';load.textContent='اتصال فایل ONNX و ذخیره در گوشی';list.append(load);
+ const saved=document.createElement('button');saved.textContent='فعال‌سازی مدل ذخیره‌شده';list.append(saved);
+ const log=document.createElement('div');log.className='metric';log.style.whiteSpace='pre-wrap';list.append(log);
+ load.onclick=async()=>{load.disabled=true;try{const info=await rostamLoadFile(input.files?.[0]);log.textContent='آزمون واقعی ONNX موفق بود.\\nورودی‌ها: '+info.inputs.join(', ')+'\\nخروجی‌ها: '+info.outputs.join(', ')+'\\nواژگان: '+info.vocab+'\\nاز این پس پرسش‌های آزاد به مدل رستم سپرده می‌شوند.';add('مغز Rostam V4 و توکن‌ساز فارسی با موفقیت متصل شدند.','bot')}catch(e){log.textContent='اتصال ناموفق: '+(e?.message||e);rostamSession=null}finally{load.disabled=false}};
+ saved.onclick=async()=>{saved.disabled=true;try{const info=await rostamLoadSaved();log.textContent='مدل ذخیره‌شده فعال شد. واژگان: '+info.vocab;add('رستم V4 از حافظهٔ گوشی فعال شد.','bot')}catch(e){log.textContent=e?.message||String(e)}finally{saved.disabled=false}};
+};
+
 async function answerAsync(q){
  const greetingMatch=String(q).match(/^\s*(?:سلام|درود|هلو|hello|hi)[،,؛:!؟.!\s]+(.+)$/i);
  if(greetingMatch)q=greetingMatch[1].trim();
@@ -732,6 +808,7 @@ async function answerAsync(q){
  }
  const local=answerLocal(q);
  if(isDeterministicLocal(q))return local;
+ if(rostamSession){try{return await rostamGenerate(q)||local}catch(e){rostamStatus(null,'خطای تولید رستم: '+(e?.message||e));}}
  if(!needsOnlineLookup(local,q)){
   if(localGenerator){try{return await generateWithLocalModel(q)||local}catch(e){localModelError=String(e?.message||e);}}
   return local;
