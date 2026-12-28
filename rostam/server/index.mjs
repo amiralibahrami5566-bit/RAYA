@@ -1,9 +1,12 @@
 import http from "node:http";
 import crypto from "node:crypto";
-import { URL } from "node:url";
+import { URL, fileURLToPath } from "node:url";
+import path from "node:path";
+import { readFile } from "node:fs/promises";
 import { callProvider, listSupportedProviders } from "./providers.mjs";
 
 const PORT = Number(process.env.PORT || 8787);
+const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLIENT_API_KEY = process.env.ROSTAM_CLIENT_API_KEY || "";
 const ACCESS_PASSWORD = process.env.ROSTAM_ACCESS_PASSWORD || "";
 const SESSION_SECRET = process.env.ROSTAM_SESSION_SECRET || "";
@@ -85,7 +88,7 @@ async function braveSearch(query) {
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin || "";
   if (ALLOWED_ORIGIN && origin && origin !== ALLOWED_ORIGIN) return sendError(res, 403, "ORIGIN_NOT_ALLOWED", "This origin is not allowed.");
-  if (origin && (!ALLOWED_ORIGIN || origin === ALLOWED_ORIGIN)) {
+  if (origin && ALLOWED_ORIGIN && origin === ALLOWED_ORIGIN) {
     res.setHeader("access-control-allow-origin", origin);
     res.setHeader("vary", "Origin");
     res.setHeader("access-control-allow-headers", "authorization, content-type");
@@ -104,11 +107,11 @@ const server = http.createServer(async (req, res) => {
     const expected = Buffer.from(ACCESS_PASSWORD);
     if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) return sendError(res, 401, "INVALID_PASSWORD", "رمز ورود درست نیست.");
     const token = makeSession(Date.now() + 12 * 60 * 60 * 1000);
-    res.setHeader("set-cookie", "rostam_session=" + token + "; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=43200");
+    res.setHeader("set-cookie", "rostam_session=" + token + "; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=43200");
     return json(res, 200, { ok: true, expiresIn: 43200 });
   }
   if (url.pathname === "/api/logout" && req.method === "POST") {
-    res.setHeader("set-cookie", "rostam_session=; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=0");
+    res.setHeader("set-cookie", "rostam_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0");
     return json(res, 200, { ok: true });
   }
   if (url.pathname === "/api/health" && req.method === "GET") {
@@ -176,7 +179,18 @@ const server = http.createServer(async (req, res) => {
       return sendError(res, error.status || 500, error.code || "INTERNAL_ERROR", error.message || "Unexpected gateway error.");
     }
   }
+  if (req.method === "GET" && !url.pathname.startsWith("/api/")) {
+    const staticName = url.pathname === "/" ? "index.html" : url.pathname.replace(/^\\/+/, "");
+    const allowedStatic = new Set(["index.html", "manifest.webmanifest", "sw.js"]);
+    if (!allowedStatic.has(staticName)) return sendError(res, 404, "NOT_FOUND", "File not found.");
+    try {
+      const body = await readFile(path.join(APP_ROOT, staticName));
+      const types = { "index.html": "text/html; charset=utf-8", "manifest.webmanifest": "application/manifest+json; charset=utf-8", "sw.js": "text/javascript; charset=utf-8" };
+      res.writeHead(200, { "content-type": types[staticName], "cache-control": staticName === "index.html" ? "no-cache" : "public, max-age=3600", "x-content-type-options": "nosniff" });
+      return res.end(body);
+    } catch { return sendError(res, 404, "STATIC_NOT_FOUND", "Static app file is missing."); }
+  }
   return sendError(res, 404, "NOT_FOUND", "Route not found.");
 });
 
-server.listen(PORT, () => console.log(`ROSTAM API gateway listening on port ${PORT}`));
+server.listen(PORT, "0.0.0.0", () => console.log(`ROSTAM API gateway listening on port ${PORT}`));
