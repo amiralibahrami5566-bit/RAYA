@@ -1,0 +1,47 @@
+name: Build and publish Rostam V4 ONNX
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "converter/**"
+      - ".github/workflows/build-rostam-release.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: converter/requirements.txt
+      - name: Install CPU-only PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple torch==2.6.0
+      - name: Install export dependencies
+        run: python -m pip install -r converter/requirements.txt
+      - name: Export, quantize and smoke-test Rostam V4
+        run: python converter/export_rostam.py
+      - name: Package tokenizer
+        run: cd dist && zip -qr rostam-tokenizer.zip tokenizer
+      - name: Publish public model release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: rostam-v4-int8
+          name: Rostam V4 ONNX INT8
+          body: |
+            Browser-local Persian inference package for RAYA.
+            Quantized ONNX graph and tokenizer exported from officialmobai/rostam.
+            Build includes a real ONNX Runtime CPU generation smoke test.
+            Model size is checked to remain below 200 MiB.
+          make_latest: false
+          files: |
+            dist/rostam-int8.onnx
+            dist/rostam-tokenizer.zip
+            dist/manifest.json
+            dist/test-result.json
