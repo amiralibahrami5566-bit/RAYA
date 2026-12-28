@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: rostam-ai-api
+    runtime: node
+    plan: free
+    rootDir: rostam
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: ROSTAM_ACCESS_PASSWORD
+        sync: false
+      - key: ROSTAM_SESSION_SECRET
+        sync: false
+      - key: ROSTAM_ALLOWED_ORIGIN
+        value: https://amiralibahrami5566-bit.github.io
+      - key: BRAVE_SEARCH_API_KEY
+        sync: false
+      - key: ROSTAM_MODELS
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: TOGETHER_API_KEY
+        sync: false
