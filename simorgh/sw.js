@@ -1,5 +1,5 @@
-const CACHE = "simorgh-shell-v1";
-const FILES = ["./", "./index.html", "./engine.js"];
+const CACHE = "simorgh-shell-v2";
+const FILES = ["./", "./index.html", "./engine.js?v=3"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });

@@ -27,4 +27,4 @@ savedBtn.addEventListener("click",async()=>{try{status("در حال خواندن
 sendBtn.addEventListener("click",()=>send());input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>send(b.dataset.prompt)));
 render();readSavedModel().then(b=>{if(b&&!session)savedBtn.hidden=false}).catch(err=>console.warn("Saved model check:",err));
-if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Service worker:",err));
+if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js?v=2").catch(err=>console.warn("Service worker:",err));
